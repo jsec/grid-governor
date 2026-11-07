@@ -1,3 +1,5 @@
+export * from './drivers.ts';
+export * from './entries.ts';
 export * from './errors.ts';
 export * from './league-memberships.ts';
 export * from './leagues.ts';

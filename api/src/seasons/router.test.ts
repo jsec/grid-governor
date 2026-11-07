@@ -1,4 +1,10 @@
-import { roundListSchema, roundSchema, seasonSchema } from '@grid-governor/core/schemas';
+import {
+    entryListSchema,
+    entrySchema,
+    roundListSchema,
+    roundSchema,
+    seasonSchema,
+} from '@grid-governor/core/schemas';
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -618,6 +624,331 @@ describe('season round routes', () => {
                     { path: ['track'] },
                 ],
             });
+        });
+    });
+});
+
+describe('season entry routes', () => {
+    let fixture: TestDatabase;
+    let seasonId: string;
+    let entriesPath: string;
+    let deeId: string;
+    let maxId: string;
+    let aceId: string;
+    let request: (options: TestRequest) => Promise<Response>;
+
+    beforeEach(async () => {
+        fixture = await createTestDatabase();
+        await seedOrganization(fixture.db);
+
+        const { leagueId } = await fixture.db.insertInto('league')
+            .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
+            .returning('leagueId')
+            .executeTakeFirstOrThrow();
+
+        await fixture.db.insertInto('leagueMembership')
+            .values([
+                {
+                    leagueId,
+                    role: 'manager',
+                    userId: 'member',
+                },
+                {
+                    leagueId,
+                    role: 'steward',
+                    userId: 'driver',
+                },
+            ])
+            .execute();
+
+        const season = await fixture.db.insertInto('season')
+            .values({
+                leagueId,
+                name: '2026',
+                platform: 'iracing',
+                pointsScheme: [25, 18, 15],
+            })
+            .returning('seasonId')
+            .executeTakeFirstOrThrow();
+
+        seasonId = season.seasonId;
+        entriesPath = `/api/seasons/${seasonId}/entries`;
+
+        const [dee, max, ace] = await fixture.db.insertInto('driver')
+            .values([
+                {
+                    displayName: 'Dee Driver',
+                    platform: 'iracing',
+                    simId: 'sim-1',
+                },
+                {
+                    displayName: 'Max Driver',
+                    platform: 'iracing',
+                    simId: 'sim-2',
+                },
+                {
+                    displayName: 'Ace Driver',
+                    platform: 'acc',
+                    simId: 'sim-1',
+                },
+            ])
+            .returning('driverId')
+            .execute();
+
+        deeId = dee.driverId;
+        maxId = max.driverId;
+        aceId = ace.driverId;
+
+        const { app, auth } = createTestApp(fixture.db);
+
+        request = async ({ body, email, method, path }) => {
+            const cookie = await signIn(auth, email);
+
+            return app.request(path, {
+                body: JSON.stringify(body),
+                headers: { 'content-type': 'application/json', cookie },
+                method,
+            });
+        };
+    });
+
+    afterEach(async () => {
+        await fixture.destroy();
+    });
+
+    async function auditEntries() {
+        return fixture.db
+            .selectFrom('auditEntry')
+            .select(['action', 'actorRole', 'actorUserId', 'targetType'])
+            .execute();
+    }
+
+    describe('GET /api/seasons/:seasonId/entries', () => {
+        it('should list the entries to a member, withdrawn last, then by car number', async () => {
+            await fixture.db.insertInto('entry')
+                .values([
+                    {
+                        carNumber: 3,
+                        driverId: deeId,
+                        platform: 'iracing',
+                        seasonId,
+                        status: 'withdrawn',
+                    },
+                    {
+                        carNumber: 44,
+                        driverId: maxId,
+                        platform: 'iracing',
+                        seasonId,
+                        status: 'confirmed',
+                    },
+                ])
+                .execute();
+
+            const response = await request({
+                email: 'driver@example.test',
+                method: 'GET',
+                path: entriesPath,
+            });
+            const body = await response.json();
+            const { entries } = entryListSchema.parse(body);
+
+            expect(response.status).toBe(200);
+            expect(entries).toMatchObject([
+                {
+                    carNumber: 44,
+                    driver: {
+                        displayName: 'Max Driver',
+                        id: maxId,
+                        platform: 'iracing',
+                        simId: 'sim-2',
+                    },
+                    seasonId,
+                    status: 'confirmed',
+                },
+                {
+                    carNumber: 3,
+                    driver: { id: deeId },
+                    status: 'withdrawn',
+                },
+            ]);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await request({
+                email: 'global-admin@example.test',
+                method: 'GET',
+                path: entriesPath,
+            });
+
+            expect(response.status).toBe(404);
+        });
+
+        it('should respond 404 for a season that does not exist', async () => {
+            const response = await request({
+                email: 'owner@example.test',
+                method: 'GET',
+                path: '/api/seasons/999/entries',
+            });
+
+            expect(response.status).toBe(404);
+        });
+    });
+
+    describe('POST /api/seasons/:seasonId/entries', () => {
+        it('should let a manager enter a found driver as confirmed and record it', async () => {
+            const response = await request({
+                body: { carNumber: 7, driverId: deeId },
+                email: 'member@example.test',
+                method: 'POST',
+                path: entriesPath,
+            });
+            const body = await response.json();
+
+            const entries = await auditEntries();
+
+            expect(response.status).toBe(201);
+            expect(entrySchema.parse(body)).toMatchObject({
+                carNumber: 7,
+                driver: { displayName: 'Dee Driver', id: deeId },
+                seasonId,
+                status: 'confirmed',
+            });
+            expect(entries).toEqual([
+                {
+                    action: 'create',
+                    actorRole: 'manager',
+                    actorUserId: 'member',
+                    targetType: 'entry',
+                },
+            ]);
+        });
+
+        it('should create a new driver on the season\'s platform and record both', async () => {
+            const response = await request({
+                body: { carNumber: 0, driver: { displayName: ' New Driver ', simId: ' sim-9 ' } },
+                email: 'owner@example.test',
+                method: 'POST',
+                path: entriesPath,
+            });
+            const body = await response.json();
+
+            const entries = await auditEntries();
+
+            expect(response.status).toBe(201);
+            expect(entrySchema.parse(body).driver).toMatchObject({
+                displayName: 'New Driver',
+                platform: 'iracing',
+                simId: 'sim-9',
+            });
+            expect(entries.map(entry => entry.targetType)).toEqual(['driver', 'entry']);
+        });
+
+        describe('conflicts', () => {
+            beforeEach(async () => {
+                await fixture.db.insertInto('entry')
+                    .values({
+                        carNumber: 7,
+                        driverId: deeId,
+                        platform: 'iracing',
+                        seasonId,
+                    })
+                    .execute();
+            });
+
+            it('should respond 409 to a car number taken in the season', async () => {
+                const response = await request({
+                    body: { carNumber: 7, driverId: maxId },
+                    email: 'owner@example.test',
+                    method: 'POST',
+                    path: entriesPath,
+                });
+                const body = await response.json();
+
+                expect(response.status).toBe(409);
+                expect(body).toEqual({ error: 'That car number is taken in this season' });
+            });
+
+            it('should respond 409 to a driver already entered in the season', async () => {
+                const response = await request({
+                    body: { carNumber: 8, driverId: deeId },
+                    email: 'owner@example.test',
+                    method: 'POST',
+                    path: entriesPath,
+                });
+                const body = await response.json();
+
+                expect(response.status).toBe(409);
+                expect(body).toEqual({ error: 'That driver is already entered in this season' });
+            });
+
+            it('should respond 409 to a new driver whose sim ID is taken', async () => {
+                const response = await request({
+                    body: { carNumber: 8, driver: { displayName: 'Copy', simId: 'sim-2' } },
+                    email: 'owner@example.test',
+                    method: 'POST',
+                    path: entriesPath,
+                });
+                const body = await response.json();
+
+                const entries = await auditEntries();
+
+                expect(response.status).toBe(409);
+                expect(body).toEqual({
+                    error: 'A driver with that sim ID already exists on this platform',
+                });
+                expect(entries).toEqual([]);
+            });
+
+            it('should respond 409 to a driver on another platform', async () => {
+                const response = await request({
+                    body: { carNumber: 8, driverId: aceId },
+                    email: 'owner@example.test',
+                    method: 'POST',
+                    path: entriesPath,
+                });
+                const body = await response.json();
+
+                expect(response.status).toBe(409);
+                expect(body).toEqual({ error: 'That driver isn\'t on this season\'s platform' });
+            });
+        });
+
+        it('should respond 403 to a steward and record nothing', async () => {
+            const response = await request({
+                body: { carNumber: 7, driverId: deeId },
+                email: 'driver@example.test',
+                method: 'POST',
+                path: entriesPath,
+            });
+
+            const entries = await auditEntries();
+
+            expect(response.status).toBe(403);
+            expect(entries).toEqual([]);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await request({
+                body: { carNumber: 7, driverId: deeId },
+                email: 'global-admin@example.test',
+                method: 'POST',
+                path: entriesPath,
+            });
+
+            expect(response.status).toBe(404);
+        });
+
+        it('should respond 400 to a car number over 999', async () => {
+            const response = await request({
+                body: { carNumber: 1000, driverId: deeId },
+                email: 'owner@example.test',
+                method: 'POST',
+                path: entriesPath,
+            });
+            const body = await response.json();
+
+            expect(response.status).toBe(400);
+            expect(body).toMatchObject({ error: 'Invalid request' });
         });
     });
 });

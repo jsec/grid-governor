@@ -14,6 +14,7 @@ import { z } from 'zod';
 import type { ApiConfig } from './config/config.ts';
 
 import { createInviteHandler } from './auth/invite-handler.ts';
+import { driverRouter } from './drivers/router.ts';
 import { factory } from './factory.ts';
 import { leagueMembershipRouter } from './league-memberships/router.ts';
 import { leagueRouter } from './leagues/router.ts';
@@ -25,7 +26,15 @@ import { seasonRouter } from './seasons/router.ts';
 
 const constraintViolation = z.object({
     code: z.enum(['23503', '23505']),
+    constraint: z.string().optional(),
 });
+
+const CONSTRAINT_MESSAGES = new Map([
+    ['driver_platform_sim_id_key', 'A driver with that sim ID already exists on this platform'],
+    ['entry_driver_id_platform_fkey', 'That driver isn\'t on this season\'s platform'],
+    ['entry_season_id_car_number_idx', 'That car number is taken in this season'],
+    ['entry_season_id_driver_id_key', 'That driver is already entered in this season'],
+]);
 
 type AppDependencies = {
     auth: Auth;
@@ -58,6 +67,7 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
     app.get('/api/health', ctx => ctx.json({ status: 'ok' }));
     app.on(['GET', 'POST'], '/api/auth/*', ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
 
+    app.route('/api/drivers', driverRouter(db));
     app.route('/api/organizations', organizationRouter(db));
     app.route('/api/leagues', leagueRouter(db));
     app.route('/api/league-memberships', leagueMembershipRouter(db));
@@ -73,8 +83,12 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
             }, error.status);
         }
 
-        if (constraintViolation.safeParse(error).success) {
-            return ctx.json({ error: STATUS_CODES[409] }, 409);
+        const violation = constraintViolation.safeParse(error);
+
+        if (violation.success) {
+            const message = CONSTRAINT_MESSAGES.get(violation.data.constraint ?? '');
+
+            return ctx.json({ error: message ?? STATUS_CODES[409] }, 409);
         }
 
         ctx.var.logger.error({ err: error }, 'Unhandled error');
