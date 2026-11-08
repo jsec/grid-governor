@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
     leagueFixture,
+    mockEntries,
     mockLeagueRoles,
     mockRounds,
     mockSeasons,
@@ -23,6 +24,7 @@ function mockSeason(overrides: Parameters<typeof seasonFixture>[0] = {}) {
 beforeEach(() => {
     server.use(http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())));
     mockSession('member@example.com');
+    mockEntries([]);
     mockRounds([]);
 });
 

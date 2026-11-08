@@ -58,6 +58,7 @@ function CreateSeason({ latestSeason, leagueId }: {
             <SeasonForm
                 conflictMessage="A season with that name already exists in this league."
                 error={creation.error}
+                hasEntries={false}
                 isPending={creation.isPending}
                 isScoringLocked={false}
                 onSubmit={values => creation.mutate(values)}

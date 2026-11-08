@@ -8,11 +8,13 @@ import type { SeasonFormValues } from '../../../components/season-form';
 
 import { AnchorLink } from '../../../components/anchor-link';
 import { RoundForm } from '../../../components/round-form';
+import { SeasonEntries } from '../../../components/season-entries';
 import { SeasonForm } from '../../../components/season-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { PLATFORM_LABELS } from '../../../lib/platforms';
 import { formatRoundStart } from '../../../lib/round-start';
+import { entryListQuery } from '../../../queries/entries';
 import { leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { roundListQuery } from '../../../queries/rounds';
 import { seasonListQuery, seasonQuery } from '../../../queries/seasons';
@@ -31,6 +33,7 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId')({
         const [season] = await Promise.all([
             queryClient.ensureQueryData(seasonQuery(seasonId)),
             queryClient.ensureQueryData(roundListQuery(seasonId)),
+            queryClient.ensureQueryData(entryListQuery(seasonId)),
         ]);
 
         await Promise.all([
@@ -69,12 +72,15 @@ function SeasonRoute() {
     const { seasonId } = Route.useParams();
     const { data: season } = useSuspenseQuery(seasonQuery(seasonId));
     const { data: { rounds } } = useSuspenseQuery(roundListQuery(seasonId));
+    const { data: { entries } } = useSuspenseQuery(entryListQuery(seasonId));
     const { data: league } = useSuspenseQuery(leagueQuery(season.leagueId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(season.leagueId));
     const queryClient = useQueryClient();
 
     const hasUpdatePermission = hasLeaguePermission(roles, { season: ['update'] });
     const hasCreateRoundPermission = hasLeaguePermission(roles, { round: ['create'] });
+    const hasCreateEntryPermission = hasLeaguePermission(roles, { entry: ['create'] });
+    const hasDeleteEntryPermission = hasLeaguePermission(roles, { entry: ['delete'] });
     const penaltyExpiry = season.expiryRounds === null
         ? 'End of season'
         : `${season.expiryRounds} rounds`;
@@ -156,12 +162,20 @@ function SeasonRoute() {
                     </Table>
                 )}
                 {hasCreateRoundPermission && <AddRound key={rounds.length} seasonId={seasonId} />}
+                <SeasonEntries
+                    entries={entries}
+                    hasCreatePermission={hasCreateEntryPermission}
+                    hasDeletePermission={hasDeleteEntryPermission}
+                    platform={season.platform}
+                    seasonId={seasonId}
+                />
                 {hasUpdatePermission && (
                     <Stack>
                         <Title order={2}>Edit season</Title>
                         <SeasonForm
                             conflictMessage={UPDATE_CONFLICT_MESSAGE}
                             error={update.error}
+                            hasEntries={entries.length > 0}
                             isPending={update.isPending}
                             isScoringLocked={season.hasResults}
                             onSubmit={values => update.mutate(values)}

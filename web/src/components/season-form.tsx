@@ -47,6 +47,7 @@ export type SeasonFormValues = z.input<typeof seasonInputSchema>;
 type SeasonFormProps = {
     conflictMessage: string;
     error: Error | null;
+    hasEntries: boolean;
     isPending: boolean;
     isScoringLocked: boolean;
     onSubmit: (values: SeasonFormValues) => void;
@@ -57,6 +58,7 @@ type SeasonFormProps = {
 export function SeasonForm({
     conflictMessage,
     error,
+    hasEntries,
     isPending,
     isScoringLocked,
     onSubmit,
@@ -74,6 +76,11 @@ export function SeasonForm({
     const errorMessage = isConflict
         ? conflictMessage
         : errorBody.data?.error ?? error?.message;
+
+    const isPlatformLocked = isScoringLocked || hasEntries;
+    const lockMessage = isScoringLocked
+        ? 'The scoring can\'t change because this season has results.'
+        : 'The platform can\'t change because this season has entries.';
 
     const positions = Array.from({ length: positionCount }, (_, index) => index);
 
@@ -107,15 +114,15 @@ export function SeasonForm({
                 <NativeSelect
                     data={PLATFORM_OPTIONS}
                     defaultValue={season.platform}
-                    disabled={isScoringLocked}
+                    disabled={isPlatformLocked}
                     error={fieldError('platform')}
                     label="Platform"
                     name="platform"
                 />
-                {isScoringLocked && (
+                {isPlatformLocked && (
                     <>
                         <input name="platform" type="hidden" value={season.platform} />
-                        <Text>The scoring can't change because this season has results.</Text>
+                        <Text>{lockMessage}</Text>
                     </>
                 )}
                 <Input.Wrapper

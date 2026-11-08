@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
     leagueFixture,
+    mockEntries,
     mockLeagueRoles,
     mockRounds,
     mockSession,
@@ -32,6 +33,7 @@ beforeEach(() => {
         http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
     );
     mockSession('member@example.com');
+    mockEntries([]);
 });
 
 describe('season route rounds', () => {

@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import {
+    entrySchema,
     leagueRolesSchema,
     leagueSchema,
     roundSchema,
@@ -10,6 +11,23 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 export const server = setupServer();
+
+export function entryFixture(overrides: Partial<z.infer<typeof entrySchema>> = {}) {
+    return entrySchema.parse({
+        carNumber: 7,
+        createdAt: '2026-10-01T12:00:00.000Z',
+        driver: {
+            displayName: 'Dee Driver',
+            id: '5',
+            platform: 'iracing',
+            simId: 'sim-1',
+        },
+        id: '11',
+        seasonId: '7',
+        status: 'confirmed',
+        ...overrides,
+    });
+}
 
 export function leagueFixture(overrides: Partial<z.infer<typeof leagueSchema>> = {}) {
     return leagueSchema.parse({
@@ -22,6 +40,10 @@ export function leagueFixture(overrides: Partial<z.infer<typeof leagueSchema>> =
         suspensionThresholdPoints: null,
         ...overrides,
     });
+}
+
+export function mockEntries(entries: z.infer<typeof entrySchema>[]) {
+    server.use(http.get('*/api/seasons/7/entries', () => HttpResponse.json({ entries })));
 }
 
 export function mockInvitation(email: string, options: { error?: string } = {}) {
