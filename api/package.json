@@ -8,7 +8,9 @@
     "scripts": {
         "dev": "node --watch --import ./src/telemetry.ts src/index.ts",
         "start": "node --import ./src/telemetry.ts src/index.ts",
-        "lint": "eslint .",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
+        "lint": "oxlint",
         "test": "vitest run",
         "typecheck": "tsc --noEmit"
     },
@@ -26,10 +28,12 @@
         "zod": "^4.5.4"
     },
     "devDependencies": {
-        "@jarsec/eslint-config": "catalog:",
+        "@jarsec/oxlint-config": "catalog:",
         "@types/node": "catalog:",
         "better-auth": "^1.7.2",
-        "eslint": "catalog:",
+        "oxfmt": "catalog:",
+        "oxlint": "catalog:",
+        "oxlint-tsgolint": "catalog:",
         "typescript": "catalog:",
         "vitest": "^4.1.11"
     }

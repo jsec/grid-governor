@@ -9,7 +9,6 @@ import { createDatabase } from '../db/client.ts';
 import { migrateToLatest } from '../db/migrate.ts';
 
 declare module 'vitest' {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
     export interface ProvidedContext {
         postgresUrl: string;
     }

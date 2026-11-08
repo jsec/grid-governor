@@ -10,7 +10,9 @@
         "node": ">=26"
     },
     "scripts": {
-        "lint": "eslint .",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
+        "lint": "oxlint",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
@@ -24,9 +26,11 @@
         "zod": "^4.5.4"
     },
     "devDependencies": {
-        "@jarsec/eslint-config": "catalog:",
+        "@jarsec/oxlint-config": "catalog:",
         "@types/node": "catalog:",
-        "eslint": "catalog:",
+        "oxfmt": "catalog:",
+        "oxlint": "catalog:",
+        "oxlint-tsgolint": "catalog:",
         "typescript": "catalog:"
     }
 }

@@ -3,7 +3,6 @@ import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
 import { PgInstrumentation } from '@opentelemetry/instrumentation-pg';
 import { PinoInstrumentation } from '@opentelemetry/instrumentation-pino';
 import { NodeSDK, resources } from '@opentelemetry/sdk-node';
-// eslint-disable-next-line n/no-unsupported-features/node-builtins
 import { register } from 'node:module';
 
 const config = loadConfig();

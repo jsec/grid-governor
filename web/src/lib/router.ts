@@ -44,7 +44,6 @@ export const router = createAppRouter(queryClient);
 
 declare module '@tanstack/react-router' {
     // Must be an interface: this merges with the library's Register declaration.
-    // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
     interface Register {
         router: typeof router;
     }
