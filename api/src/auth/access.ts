@@ -160,6 +160,22 @@ export const lockRound = async (tx: Kysely<DB>, roundId: string) => {
     return round.leagueId;
 };
 
+export const lockEntry = async (tx: Kysely<DB>, entryId: string) => {
+    const entry = await tx
+        .selectFrom('entry')
+        .innerJoin('season', 'season.seasonId', 'entry.seasonId')
+        .select('season.leagueId')
+        .where('entry.entryId', '=', entryId)
+        .forUpdate()
+        .executeTakeFirst();
+
+    if (!entry) {
+        throw new HTTPException(404);
+    }
+
+    return entry.leagueId;
+};
+
 export const lockLeague = async (tx: Kysely<DB>, leagueId: string) => {
     const league = await tx
         .selectFrom('league')

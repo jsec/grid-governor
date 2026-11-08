@@ -44,3 +44,11 @@ export const entryInputSchema = z.union([
         }),
     }),
 ]);
+
+export type EntryInput = z.infer<typeof entryInputSchema>;
+
+export const entryNumberSchema = z.object({
+    carNumber: carNumberSchema,
+});
+
+export type EntryNumber = z.infer<typeof entryNumberSchema>;

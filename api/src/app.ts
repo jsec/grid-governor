@@ -15,6 +15,7 @@ import type { ApiConfig } from './config/config.ts';
 
 import { createInviteHandler } from './auth/invite-handler.ts';
 import { driverRouter } from './drivers/router.ts';
+import { entryRouter } from './entries/router.ts';
 import { factory } from './factory.ts';
 import { leagueMembershipRouter } from './league-memberships/router.ts';
 import { leagueRouter } from './leagues/router.ts';
@@ -34,6 +35,7 @@ const CONSTRAINT_MESSAGES = new Map([
     ['entry_driver_id_platform_fkey', 'That driver isn\'t on this season\'s platform'],
     ['entry_season_id_car_number_idx', 'That car number is taken in this season'],
     ['entry_season_id_driver_id_key', 'That driver is already entered in this season'],
+    ['result_entry_id_season_id_fkey', 'That entry has results'],
 ]);
 
 type AppDependencies = {
@@ -68,6 +70,7 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
     app.on(['GET', 'POST'], '/api/auth/*', ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
 
     app.route('/api/drivers', driverRouter(db));
+    app.route('/api/entries', entryRouter(db));
     app.route('/api/organizations', organizationRouter(db));
     app.route('/api/leagues', leagueRouter(db));
     app.route('/api/league-memberships', leagueMembershipRouter(db));

@@ -22,3 +22,9 @@ export const driverLookupSchema = z.object({
     platform: platformSchema,
     simId: simIdSchema,
 });
+
+export const driverRenameSchema = z.object({
+    displayName: displayNameSchema,
+});
+
+export type DriverRenameInput = z.infer<typeof driverRenameSchema>;
