@@ -1,7 +1,6 @@
-import type { roundInputSchema } from '@grid-governor/core/schemas';
+import { errorBodySchema,type roundInputSchema } from '@grid-governor/core/schemas';
 import type { FormEvent } from 'react';
 
-import { errorBodySchema } from '@grid-governor/core/schemas';
 import { Alert, Button, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
 import { z } from 'zod';

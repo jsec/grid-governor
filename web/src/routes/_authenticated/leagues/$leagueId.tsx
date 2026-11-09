@@ -3,13 +3,11 @@ import { Container, List, Stack, Table, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
-import type { LeagueFormValues } from '../../../components/league-form';
-import type { SeasonFormValues } from '../../../components/season-form';
+import { LeagueForm,type LeagueFormValues } from '../../../components/league-form';
+import { SeasonForm,type SeasonFormValues } from '../../../components/season-form';
 
 import { authClient } from '../../../auth-client';
 import { AnchorLink } from '../../../components/anchor-link';
-import { LeagueForm } from '../../../components/league-form';
-import { SeasonForm } from '../../../components/season-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { leagueListQuery, leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
@@ -43,9 +41,9 @@ function CreateSeason({ latestSeason, leagueId }: {
     const queryClient = useQueryClient();
 
     const creation = useMutation({
-        mutationFn: (values: SeasonFormValues) =>
+        mutationFn:  async (values: SeasonFormValues) =>
             api.post(`leagues/${leagueId}/seasons`, { json: values }),
-        onSuccess: () => queryClient.invalidateQueries({
+        onSuccess:  async () => queryClient.invalidateQueries({
             queryKey: seasonListQuery(leagueId).queryKey,
         }),
     });
@@ -84,9 +82,9 @@ function LeagueRoute() {
     const [latestSeason] = seasons;
 
     const update = useMutation({
-        mutationFn: (values: LeagueFormValues) =>
+        mutationFn:  async (values: LeagueFormValues) =>
             api.put(`leagues/${leagueId}`, { json: values }).json(leagueSchema),
-        onSuccess: (updated) => {
+        onSuccess:  async (updated) => {
             queryClient.setQueryData(leagueQuery(leagueId).queryKey, updated);
 
             return queryClient.invalidateQueries({

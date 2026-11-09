@@ -1,11 +1,7 @@
 import type { FormEvent } from 'react';
 import type { z } from 'zod';
 
-import {
-    errorBodySchema,
-    grantLeagueRoleSchema,
-    type leagueRoleSchema,
-} from '@grid-governor/core/schemas';
+import { errorBodySchema, grantLeagueRoleSchema,type leagueRoleSchema } from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -69,17 +65,17 @@ function LeagueStaffRoute() {
 
     const names = new Map(members.map(member => [member.userId, member.user.name]));
     const candidates = members.filter(member => member.role === 'member');
-    const refreshStaff = () => queryClient.invalidateQueries({
+    const refreshStaff =  async () => queryClient.invalidateQueries({
         queryKey: leagueMembershipListQuery(leagueId).queryKey,
     });
 
     const grant = useMutation({
-        mutationFn: (body: z.infer<typeof grantLeagueRoleSchema>) =>
+        mutationFn:  async (body: z.infer<typeof grantLeagueRoleSchema>) =>
             api.post(`leagues/${leagueId}/memberships`, { json: body }),
         onSuccess: refreshStaff,
     });
     const revoke = useMutation({
-        mutationFn: (membershipId: string) => api.delete(`league-memberships/${membershipId}`),
+        mutationFn:  async (membershipId: string) => api.delete(`league-memberships/${membershipId}`),
         onSuccess: refreshStaff,
     });
 
@@ -141,7 +137,7 @@ function LeagueStaffRoute() {
                     </Table>
                 )}
                 {revoke.error && (
-                    <Alert color="red" role="alert">The role couldn't be revoked.</Alert>
+                    <Alert color="red" role="alert">The role couldn&apos;t be revoked.</Alert>
                 )}
                 {hasGrantPermission && candidates.length === 0 && (
                     <Text>There are no members to give a league role to.</Text>

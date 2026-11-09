@@ -5,7 +5,7 @@ import {
     roundSchema,
     seasonSchema,
 } from '@grid-governor/core/schemas';
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -207,7 +207,7 @@ describe('season routes', () => {
 
             expect(response.status).toBe(200);
             expect(seasonSchema.parse(body)).toMatchObject({ hasResults: false, name: '2027' });
-            expect(changes).toEqual([{
+            expect(changes).toStrictEqual([{
                 action: 'update',
                 actorRole: 'manager',
                 changes: [{
@@ -238,7 +238,7 @@ describe('season routes', () => {
 
             expect(response.status).toBe(200);
             expect(seasonSchema.parse(body)).toMatchObject({ pointsScheme: [10, 5] });
-            expect(changes).toEqual([{
+            expect(changes).toStrictEqual([{
                 action: 'update',
                 actorRole: 'owner',
                 changes: [{
@@ -264,7 +264,7 @@ describe('season routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(200);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it.each([
@@ -292,7 +292,7 @@ describe('season routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(409);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should change the platform of a season without entries', async () => {
@@ -347,7 +347,7 @@ describe('season routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(409);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should rename a season with results when the scoring is unchanged', async () => {
@@ -385,7 +385,7 @@ describe('season routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(403);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {
@@ -497,7 +497,7 @@ describe('season round routes', () => {
             const { rounds } = roundListSchema.parse(body);
 
             expect(response.status).toBe(200);
-            expect(rounds.map(({ ordinal, track }) => ({ ordinal, track }))).toEqual([
+            expect(rounds.map(({ ordinal, track }) => ({ ordinal, track }))).toStrictEqual([
                 { ordinal: 1, track: 'Spa' },
                 { ordinal: 2, track: 'Monza' },
             ]);
@@ -543,9 +543,9 @@ describe('season round routes', () => {
 
             const entries = await auditEntries();
 
-            expect(ordinals).toEqual([1, 2, 3]);
+            expect(ordinals).toStrictEqual([1, 2, 3]);
             expect(entries).toHaveLength(3);
-            expect(entries[0]).toEqual({
+            expect(entries[0]).toStrictEqual({
                 action: 'create',
                 actorRole: 'manager',
                 actorUserId: 'member',
@@ -582,7 +582,7 @@ describe('season round routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(403);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {
@@ -813,7 +813,7 @@ describe('season entry routes', () => {
                 seasonId,
                 status: 'confirmed',
             });
-            expect(entries).toEqual([
+            expect(entries).toStrictEqual([
                 {
                     action: 'create',
                     actorRole: 'manager',
@@ -840,7 +840,7 @@ describe('season entry routes', () => {
                 platform: 'iracing',
                 simId: 'sim-9',
             });
-            expect(entries.map(entry => entry.targetType)).toEqual(['driver', 'entry']);
+            expect(entries.map(entry => entry.targetType)).toStrictEqual(['driver', 'entry']);
         });
 
         describe('conflicts', () => {
@@ -865,7 +865,7 @@ describe('season entry routes', () => {
                 const body = await response.json();
 
                 expect(response.status).toBe(409);
-                expect(body).toEqual({ error: 'That car number is taken in this season' });
+                expect(body).toStrictEqual({ error: 'That car number is taken in this season' });
             });
 
             it('should respond 409 to a driver already entered in the season', async () => {
@@ -878,7 +878,7 @@ describe('season entry routes', () => {
                 const body = await response.json();
 
                 expect(response.status).toBe(409);
-                expect(body).toEqual({ error: 'That driver is already entered in this season' });
+                expect(body).toStrictEqual({ error: 'That driver is already entered in this season' });
             });
 
             it('should respond 409 to a new driver whose sim ID is taken', async () => {
@@ -893,10 +893,10 @@ describe('season entry routes', () => {
                 const entries = await auditEntries();
 
                 expect(response.status).toBe(409);
-                expect(body).toEqual({
+                expect(body).toStrictEqual({
                     error: 'A driver with that sim ID already exists on this platform',
                 });
-                expect(entries).toEqual([]);
+                expect(entries).toStrictEqual([]);
             });
 
             it('should respond 409 to a driver on another platform', async () => {
@@ -909,7 +909,7 @@ describe('season entry routes', () => {
                 const body = await response.json();
 
                 expect(response.status).toBe(409);
-                expect(body).toEqual({ error: 'That driver isn\'t on this season\'s platform' });
+                expect(body).toStrictEqual({ error: 'That driver isn\'t on this season\'s platform' });
             });
         });
 
@@ -924,7 +924,7 @@ describe('season entry routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(403);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {

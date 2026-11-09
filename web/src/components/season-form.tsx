@@ -1,7 +1,6 @@
-import type { seasonInputSchema } from '@grid-governor/core/schemas';
-import type { FormEvent } from 'react';
+import { errorBodySchema,platformSchema,type seasonInputSchema } from '@grid-governor/core/schemas';
+import { type FormEvent,useState } from 'react';
 
-import { errorBodySchema, platformSchema } from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -14,7 +13,6 @@ import {
     TextInput,
 } from '@mantine/core';
 import { HTTPError } from 'ky';
-import { useState } from 'react';
 import { z } from 'zod';
 
 import { PLATFORM_LABELS } from '../lib/platforms';

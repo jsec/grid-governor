@@ -1,5 +1,5 @@
 import { leagueListSchema, leagueSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -68,7 +68,7 @@ describe('organization routes', () => {
                 organizationId: 'grid-club',
                 rulingSlaHours: 24,
             });
-            expect(entries).toEqual([{
+            expect(entries).toStrictEqual([{
                 action: 'create',
                 actorRole: role,
                 actorUserId: role,
@@ -87,7 +87,7 @@ describe('organization routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(403);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {
@@ -140,7 +140,7 @@ describe('organization routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'Conflict' });
+            expect(body).toStrictEqual({ error: 'Conflict' });
         });
     });
 
@@ -164,7 +164,7 @@ describe('organization routes', () => {
             const { leagues } = leagueListSchema.parse(body);
 
             expect(response.status).toBe(200);
-            expect(leagues.map(({ name }) => name)).toEqual(['Sunday Cup']);
+            expect(leagues.map(({ name }) => name)).toStrictEqual(['Sunday Cup']);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {

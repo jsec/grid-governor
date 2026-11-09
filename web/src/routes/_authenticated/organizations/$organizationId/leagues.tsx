@@ -2,11 +2,10 @@ import { Container, List, Stack, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
-import type { LeagueFormValues } from '../../../../components/league-form';
+import { LeagueForm,type LeagueFormValues } from '../../../../components/league-form';
 
 import { authClient } from '../../../../auth-client';
 import { AnchorLink } from '../../../../components/anchor-link';
-import { LeagueForm } from '../../../../components/league-form';
 import { api } from '../../../../lib/api';
 import { leagueListQuery } from '../../../../queries/leagues';
 import { memberRoleQuery } from '../../../../queries/organizations';
@@ -22,9 +21,9 @@ export const Route = createFileRoute('/_authenticated/organizations/$organizatio
 function CreateLeague({ organizationId }: { organizationId: string }) {
     const queryClient = useQueryClient();
     const creation = useMutation({
-        mutationFn: (values: LeagueFormValues) =>
+        mutationFn:  async (values: LeagueFormValues) =>
             api.post(`organizations/${organizationId}/leagues`, { json: values }),
-        onSuccess: () => queryClient.invalidateQueries({
+        onSuccess:  async () => queryClient.invalidateQueries({
             queryKey: leagueListQuery(organizationId).queryKey,
         }),
     });

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-import { driverSchema } from '@grid-governor/core/schemas';
+import type { driverSchema } from '@grid-governor/core/schemas';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -129,11 +129,11 @@ describe('season route entries', () => {
 
             expect(row.getByRole('cell', { name: 'Confirmed' })).toBeInTheDocument();
             expect(searches).toHaveLength(1);
-            expect(Object.fromEntries(searches[0] ?? [])).toEqual({
+            expect(Object.fromEntries(searches[0] ?? [])).toStrictEqual({
                 platform: 'iracing',
                 simId: 'sim-1',
             });
-            expect(created).toEqual({ carNumber: 7, driverId: '5' });
+            expect(created).toStrictEqual({ carNumber: 7, driverId: '5' });
         });
 
         it('should ask for a name when no driver has the sim ID and create one', async () => {
@@ -160,7 +160,7 @@ describe('season route entries', () => {
             await waitFor(() => expect(created).toBeDefined());
 
             expect(message).toBeInTheDocument();
-            expect(created).toEqual({
+            expect(created).toStrictEqual({
                 carNumber: 0,
                 driver: { displayName: 'New Driver', simId: 'sim-9' },
             });
@@ -208,7 +208,7 @@ describe('season route entries', () => {
             const carCell = await row.findByRole('cell', { name: '8' });
 
             expect(carCell).toBeInTheDocument();
-            expect(saved).toEqual({ carNumber: 8 });
+            expect(saved).toStrictEqual({ carNumber: 8 });
         });
 
         it('should show the message when the number is taken', async () => {
@@ -271,7 +271,7 @@ describe('season route entries', () => {
             const renamedRow = await findEntryRow('Dee Racer');
 
             expect(renamedRow.getByRole('cell', { name: '7' })).toBeInTheDocument();
-            expect(saved).toEqual({ displayName: 'Dee Racer' });
+            expect(saved).toStrictEqual({ displayName: 'Dee Racer' });
         });
 
         it('should delete an entry after confirmation', async () => {

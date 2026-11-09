@@ -6,15 +6,13 @@ import type {
     EntryStatus,
     Platform,
 } from '@grid-governor/core/schemas';
-import type { Kysely } from 'kysely';
+import { type Kysely,sql } from 'kysely';
 
 import { HTTPException } from 'hono/http-exception';
-import { sql } from 'kysely';
 import { jsonBuildObject } from 'kysely/helpers/postgres';
 
-import type { Actor } from '../audit.ts';
+import { type Actor,listChanges,recordAudit } from '../audit.ts';
 
-import { listChanges, recordAudit } from '../audit.ts';
 
 const deletedFields = ['carNumber', 'driverId', 'status'] as const;
 
@@ -53,8 +51,8 @@ type EntryUpdate = {
     input: EntryNumber;
 };
 
-const selectEntries = (db: Kysely<DB>) => {
-    return db
+const selectEntries = (db: Kysely<DB>) => 
+    db
         .selectFrom('entry')
         .innerJoin('driver', 'driver.driverId', 'entry.driverId')
         .select(eb => [
@@ -70,8 +68,8 @@ const selectEntries = (db: Kysely<DB>) => {
                 simId: eb.ref('driver.simId'),
             }).as('driver'),
         ])
-        .$narrowType<{ status: EntryStatus }>();
-};
+        .$narrowType<{ status: EntryStatus }>()
+;
 
 const findOrCreateDriver = async (tx: Kysely<DB>, { actor, input, platform }: DriverChoice) => {
     if ('driverId' in input) {
@@ -97,13 +95,13 @@ const findOrCreateDriver = async (tx: Kysely<DB>, { actor, input, platform }: Dr
     return created.driverId;
 };
 
-export const listEntries = (db: Kysely<DB>, seasonId: string) => {
-    return selectEntries(db)
+export const listEntries =  async (db: Kysely<DB>, seasonId: string) => 
+    selectEntries(db)
         .where('entry.seasonId', '=', seasonId)
         .orderBy(eb => eb('entry.status', '=', 'withdrawn'))
         .orderBy('entry.carNumber')
-        .execute();
-};
+        .execute()
+;
 
 export const createEntry = async (tx: Kysely<DB>, { actor, input, seasonId }: EntryCreation) => {
     const season = await tx

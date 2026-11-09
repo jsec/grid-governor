@@ -67,7 +67,7 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
     );
 
     app.get('/api/health', ctx => ctx.json({ status: 'ok' }));
-    app.on(['GET', 'POST'], '/api/auth/*', ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
+    app.on(['GET', 'POST'], '/api/auth/*',  async ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
 
     app.route('/api/drivers', driverRouter(db));
     app.route('/api/entries', entryRouter(db));

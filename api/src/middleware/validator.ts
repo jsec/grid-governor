@@ -3,8 +3,8 @@ import type { ZodType } from 'zod';
 import { errorBodySchema } from '@grid-governor/core/schemas';
 import { validator } from 'hono/validator';
 
-const validate = <Target extends 'json' | 'query'>(target: Target) => {
-    return <Schema extends ZodType>(schema: Schema) => validator(target, (value, ctx) => {
+const validate = (target: 'json' | 'query') => 
+    <Schema extends ZodType>(schema: Schema) => validator(target, (value, ctx) => {
         const parsed = schema.safeParse(value);
 
         if (!parsed.success) {
@@ -17,8 +17,8 @@ const validate = <Target extends 'json' | 'query'>(target: Target) => {
         }
 
         return parsed.data;
-    });
-};
+    })
+;
 
 export const validateBody = validate('json');
 export const validateQuery = validate('query');

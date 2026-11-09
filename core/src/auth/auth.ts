@@ -12,8 +12,8 @@ import { accessControl, roles } from './access.ts';
 export const createAuth = (
     db: Kysely<DB>,
     config: Pick<Config, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL'>,
-) => {
-    return betterAuth({
+) => 
+    betterAuth({
         advanced: { database: { joins: true } },
         baseURL: config.BETTER_AUTH_URL,
         database: kyselyAdapter(db, { type: 'postgres' }),
@@ -62,8 +62,8 @@ export const createAuth = (
             }),
         ],
         secret: config.BETTER_AUTH_SECRET,
-    });
-};
+    })
+;
 
 export type Auth = ReturnType<typeof createAuth>;
 export type AuthHandler = Auth['handler'];

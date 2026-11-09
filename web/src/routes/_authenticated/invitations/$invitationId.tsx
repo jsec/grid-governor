@@ -13,7 +13,7 @@ function InvitationRoute() {
     const { user } = Route.useRouteContext();
     const returnTo = useLocation({ select: location => location.href });
     const invitationQuery = useQuery({
-        queryFn: () => authClient.organization.getInvitation({ query: { id: invitationId } }),
+        queryFn:  async () => authClient.organization.getInvitation({ query: { id: invitationId } }),
         queryKey: ['invitation', user.id, invitationId],
         retry: false,
     });

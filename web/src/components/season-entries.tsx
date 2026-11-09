@@ -1,14 +1,13 @@
-import type {
-    DriverRenameInput,
-    EntryInput,
-    EntryNumber,
-    entrySchema,
-    EntryStatus,
-    Platform,
+import {
+    type DriverRenameInput,
+    type EntryInput,
+    type EntryNumber,
+    type entrySchema,
+    type EntryStatus,
+    errorBodySchema,type Platform
 } from '@grid-governor/core/schemas';
-import type { FormEvent } from 'react';
+import { type FormEvent,useState } from 'react';
 
-import { errorBodySchema } from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -22,7 +21,6 @@ import {
 } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HTTPError } from 'ky';
-import { useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
@@ -137,9 +135,9 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
     });
 
     const creation = useMutation({
-        mutationFn: (input: EntryInput) =>
+        mutationFn:  async (input: EntryInput) =>
             api.post(`seasons/${seasonId}/entries`, { json: input }),
-        onSuccess: () => queryClient.invalidateQueries({
+        onSuccess:  async () => queryClient.invalidateQueries({
             queryKey: entryListQuery(seasonId).queryKey,
         }),
     });
@@ -254,30 +252,30 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
     const queryClient = useQueryClient();
     const [action, setAction] = useState<EntryAction | null>(null);
 
-    const onSuccess = () => {
+    const onSuccess =  async () => {
         setAction(null);
 
         return queryClient.invalidateQueries({ queryKey: entryListQuery(seasonId).queryKey });
     };
 
     const numberChange = useMutation({
-        mutationFn: (values: EntryNumber) => api.put(`entries/${entry.id}`, { json: values }),
+        mutationFn:  async (values: EntryNumber) => api.put(`entries/${entry.id}`, { json: values }),
         onSuccess,
     });
 
     const statusChange = useMutation({
-        mutationFn: (change: 'reinstate' | 'withdraw') => api.post(`entries/${entry.id}/${change}`),
+        mutationFn:  async (change: 'reinstate' | 'withdraw') => api.post(`entries/${entry.id}/${change}`),
         onSuccess,
     });
 
     const rename = useMutation({
-        mutationFn: (values: DriverRenameInput) =>
+        mutationFn:  async (values: DriverRenameInput) =>
             api.put(`entries/${entry.id}/driver`, { json: values }),
         onSuccess,
     });
 
     const deletion = useMutation({
-        mutationFn: () => api.delete(`entries/${entry.id}`),
+        mutationFn:  async () => api.delete(`entries/${entry.id}`),
         onSuccess,
     });
 

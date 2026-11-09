@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDatabase, type TestDatabase } from '../testing/database.ts';
+import { createTestDatabase,type TestDatabase } from '../testing/database.ts';
 
 describe('platform columns', () => {
     let fixture: TestDatabase;
@@ -69,7 +69,7 @@ describe('platform columns', () => {
             .orderBy('platform')
             .execute();
 
-        expect(drivers).toEqual([{ platform: 'acc' }, { platform: 'iracing' }]);
+        expect(drivers).toStrictEqual([{ platform: 'acc' }, { platform: 'iracing' }]);
     });
 
     it('should reject a sim ID repeated on the same platform', async () => {

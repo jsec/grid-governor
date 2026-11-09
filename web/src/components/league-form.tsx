@@ -1,7 +1,6 @@
-import type { leagueSchema, updateLeagueSchema } from '@grid-governor/core/schemas';
+import { errorBodySchema, type leagueSchema,type updateLeagueSchema } from '@grid-governor/core/schemas';
 import type { FormEvent } from 'react';
 
-import { errorBodySchema } from '@grid-governor/core/schemas';
 import { Alert, Button, NumberInput, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
 import { z } from 'zod';

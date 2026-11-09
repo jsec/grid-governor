@@ -1,7 +1,6 @@
-import type { TestDatabase } from '@grid-governor/core/testing/database';
+import { type TestDatabase,createTestDatabase } from '@grid-governor/core/testing/database';
 import type { Resend } from 'resend';
 
-import { createTestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { emailConfig, failingEmails, recordEmails } from '../../test/emails.ts';
@@ -73,7 +72,7 @@ describe('invitation post-processing', () => {
         const logs = lines.map(line => JSON.parse(line));
 
         expect(response.status).toBe(502);
-        expect(body).toEqual({ error: 'Invitation email delivery failed' });
+        expect(body).toStrictEqual({ error: 'Invitation email delivery failed' });
 
         expect(logs).toMatchObject([
             {
@@ -126,7 +125,7 @@ describe('invitation post-processing', () => {
         const response = await handler(inviteRequest(), logger);
 
         expect(response.status).toBe(500);
-        expect(sent).toEqual([]);
+        expect(sent).toStrictEqual([]);
     });
 
     it('should email an encoded invitation link, then return the auth response', async () => {
@@ -137,9 +136,9 @@ describe('invitation post-processing', () => {
         const body = await response.json();
 
         expect(response.status).toBe(200);
-        expect(body).toEqual(invitation);
+        expect(body).toStrictEqual(invitation);
 
-        expect(sent).toEqual([{
+        expect(sent).toStrictEqual([{
             from: 'invites@example.test',
             subject: 'Invitation to join Club',
             text: 'Owner invited you to join Club on Grid Governor.'
@@ -161,8 +160,8 @@ describe('invitation post-processing', () => {
         const body = await response.json();
 
         expect(response.status).toBe(500);
-        expect(body).toEqual({ error: 'Unable to process invitation' });
-        expect(sent).toEqual([]);
+        expect(body).toStrictEqual({ error: 'Unable to process invitation' });
+        expect(sent).toStrictEqual([]);
     });
 
     it('should return 500 without emailing for a non-invitation auth response', async () => {
@@ -172,6 +171,6 @@ describe('invitation post-processing', () => {
         const response = await handler(inviteRequest(), logger);
 
         expect(response.status).toBe(500);
-        expect(sent).toEqual([]);
+        expect(sent).toStrictEqual([]);
     });
 });

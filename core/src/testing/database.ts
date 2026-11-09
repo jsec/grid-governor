@@ -9,6 +9,7 @@ import { createDatabase } from '../db/client.ts';
 import { migrateToLatest } from '../db/migrate.ts';
 
 declare module 'vitest' {
+    // oxlint-disable-next-line typescript/consistent-type-definitions -- merges with Vitest's ProvidedContext declaration
     export interface ProvidedContext {
         postgresUrl: string;
     }

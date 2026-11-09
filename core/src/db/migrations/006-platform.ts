@@ -1,6 +1,5 @@
-import type { Kysely } from 'kysely';
+import { type Kysely,sql } from 'kysely';
 
-import { sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>): Promise<void> {
     await db.schema.dropTable('audit_entry').execute();

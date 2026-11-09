@@ -1,4 +1,4 @@
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn, testPassword } from '../test/helpers.ts';
@@ -22,8 +22,8 @@ describe('createApp', () => {
             const body = await response.json();
 
             expect(response.status).toBe(200);
-            expect(lines).toEqual([]);
-            expect(body).toEqual({ status: 'ok' });
+            expect(lines).toStrictEqual([]);
+            expect(body).toStrictEqual({ status: 'ok' });
         });
     });
 
@@ -69,8 +69,8 @@ describe('createApp', () => {
             const body = await response.json();
             const logs = lines.map(line => JSON.parse(line));
 
-            expect(response.status).toEqual(500);
-            expect(body).toEqual({ error: 'Internal error' });
+            expect(response.status).toBe(500);
+            expect(body).toStrictEqual({ error: 'Internal error' });
             expect(logs).toMatchObject([
                 {
                     err: {
@@ -107,7 +107,7 @@ describe('createApp', () => {
             const body = await response.json();
 
             expect(response.status).toBe(404);
-            expect(body).toEqual({ error: 'Not Found' });
+            expect(body).toStrictEqual({ error: 'Not Found' });
         });
     });
 
@@ -119,7 +119,7 @@ describe('createApp', () => {
             const body = await response.json();
 
             expect(response.status).toBe(401);
-            expect(body).toEqual({ error: 'Unauthorized' });
+            expect(body).toStrictEqual({ error: 'Unauthorized' });
         });
 
         it('should set the signed-in user on the request', async () => {
@@ -141,7 +141,7 @@ describe('createApp', () => {
             const body = await response.json();
 
             expect(response.status).toBe(200);
-            expect(body).toEqual({ email: 'user@example.test' });
+            expect(body).toStrictEqual({ email: 'user@example.test' });
         });
     });
 
@@ -160,7 +160,7 @@ describe('createApp', () => {
             const body = await response.json();
 
             expect(response.status).toBe(403);
-            expect(body).toEqual({ error: 'Forbidden' });
+            expect(body).toStrictEqual({ error: 'Forbidden' });
         });
     });
 });

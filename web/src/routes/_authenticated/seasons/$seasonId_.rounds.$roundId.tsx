@@ -4,10 +4,9 @@ import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { HTTPError } from 'ky';
 import { useState } from 'react';
 
-import type { RoundFormValues } from '../../../components/round-form';
+import { RoundForm,type RoundFormValues } from '../../../components/round-form';
 
 import { AnchorLink } from '../../../components/anchor-link';
-import { RoundForm } from '../../../components/round-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { formatRoundStart } from '../../../lib/round-start';
@@ -43,15 +42,15 @@ function RoundRoute() {
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
     const update = useMutation({
-        mutationFn: (values: RoundFormValues) =>
+        mutationFn:  async (values: RoundFormValues) =>
             api.put(`rounds/${roundId}`, { json: values }),
-        onSuccess: () => queryClient.invalidateQueries({
+        onSuccess:  async () => queryClient.invalidateQueries({
             queryKey: roundListQuery(seasonId).queryKey,
         }),
     });
 
     const deletion = useMutation({
-        mutationFn: () => api.delete(`rounds/${roundId}`),
+        mutationFn:  async () => api.delete(`rounds/${roundId}`),
         onSuccess: async () => {
             await navigate({ params: { seasonId }, to: '/seasons/$seasonId' });
 

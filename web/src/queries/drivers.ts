@@ -1,6 +1,5 @@
-import type { Platform } from '@grid-governor/core/schemas';
+import { driverSchema,type Platform } from '@grid-governor/core/schemas';
 
-import { driverSchema } from '@grid-governor/core/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { isNotFound } from '@tanstack/react-router';
 

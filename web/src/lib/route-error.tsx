@@ -1,7 +1,6 @@
-import type { ErrorComponentProps } from '@tanstack/react-router';
+import { type ErrorComponentProps,useRouter } from '@tanstack/react-router';
 
 import { Alert, Button, Container, Stack, Text, Title } from '@mantine/core';
-import { useRouter } from '@tanstack/react-router';
 import { HTTPError } from 'ky';
 import { useEffect } from 'react';
 
@@ -9,7 +8,7 @@ export function NotFound() {
     return (
         <Container py="xl">
             <Title order={1}>Not found</Title>
-            <Text>This page doesn't exist, or you don't have access to it.</Text>
+            <Text>This page doesn&apos;t exist, or you don&apos;t have access to it.</Text>
         </Container>
     );
 }
@@ -45,7 +44,7 @@ export function RouteError({ error }: ErrorComponentProps) {
         return (
             <Container py="xl">
                 <Title order={1}>No access</Title>
-                <Alert color="red" role="alert">You don't have access to this page.</Alert>
+                <Alert color="red" role="alert">You don&apos;t have access to this page.</Alert>
             </Container>
         );
     }
@@ -54,7 +53,7 @@ export function RouteError({ error }: ErrorComponentProps) {
         <Container py="xl">
             <Stack align="flex-start">
                 <Title order={1}>Something went wrong</Title>
-                <Alert color="red" role="alert">This page couldn't be loaded.</Alert>
+                <Alert color="red" role="alert">This page couldn&apos;t be loaded.</Alert>
                 <Button onClick={() => void router.invalidate()}>Try again</Button>
             </Stack>
         </Container>

@@ -97,7 +97,7 @@ describe('season route rounds', () => {
             const link = await screen.findByRole('link', { name: 'Spa' });
 
             expect(link).toBeInTheDocument();
-            expect(created).toEqual({
+            expect(created).toStrictEqual({
                 startsAt: '2026-11-08T14:00:00.000Z',
                 track: 'Spa',
             });
@@ -143,7 +143,7 @@ describe('round route', () => {
         const heading = await screen.findByRole('heading', { name: 'Round 1: Imola' });
 
         expect(heading).toBeInTheDocument();
-        expect(saved).toEqual({ startsAt: null, track: 'Imola' });
+        expect(saved).toStrictEqual({ startsAt: null, track: 'Imola' });
     });
 
     it('should offer delete only on the last round', async () => {

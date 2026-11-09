@@ -60,7 +60,7 @@ const createAdmin = defineCommand({
                     message: 'Name',
                     validate: validateWith(nameSchema),
                 }),
-                password: () => password({
+                password:  async () => password({
                     message: 'Password',
                     validate: validateWith(passwordSchema),
                 }),

@@ -122,7 +122,7 @@ describe('league route seasons', () => {
             const link = await screen.findByRole('link', { name: '2027' });
 
             expect(link).toBeInTheDocument();
-            expect(created).toEqual({
+            expect(created).toStrictEqual({
                 dropWorst: 0,
                 expiryRounds: null,
                 fastestLapBonus: 0,
@@ -213,7 +213,7 @@ describe('season route', () => {
         const heading = await screen.findByRole('heading', { name: '2026 Spring' });
 
         expect(heading).toBeInTheDocument();
-        expect(saved).toEqual({
+        expect(saved).toStrictEqual({
             dropWorst: 0,
             expiryRounds: 3,
             fastestLapBonus: 0,
@@ -262,7 +262,7 @@ describe('season route', () => {
         const heading = await screen.findByRole('heading', { name: '2026 Spring' });
 
         expect(heading).toBeInTheDocument();
-        expect(saved).toEqual({
+        expect(saved).toStrictEqual({
             dropWorst: 0,
             expiryRounds: null,
             fastestLapBonus: 0,

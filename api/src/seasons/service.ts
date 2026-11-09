@@ -5,9 +5,8 @@ import type { z } from 'zod';
 
 import { HTTPException } from 'hono/http-exception';
 
-import type { Actor } from '../audit.ts';
+import { type Actor,listChanges,recordAudit } from '../audit.ts';
 
-import { listChanges, recordAudit } from '../audit.ts';
 
 const seasonColumns = [
     'season.createdAt',
@@ -46,16 +45,16 @@ type SeasonUpdate = {
     seasonId: string;
 };
 
-const hasResults = (eb: ExpressionBuilder<DB, 'season'>) => {
-    return eb.exists(
+const hasResults = (eb: ExpressionBuilder<DB, 'season'>) => 
+    eb.exists(
         eb.selectFrom('result')
             .select('result.seasonId')
             .whereRef('result.seasonId', '=', 'season.seasonId'))
-        .as('hasResults');
-};
+        .as('hasResults')
+;
 
-export const listSeasons = (db: Kysely<DB>, leagueId: string) => {
-    return db
+export const listSeasons =  async (db: Kysely<DB>, leagueId: string) => 
+    db
         .selectFrom('season')
         .select([
             ...seasonColumns,
@@ -63,11 +62,11 @@ export const listSeasons = (db: Kysely<DB>, leagueId: string) => {
         ])
         .where('season.leagueId', '=', leagueId)
         .orderBy('season.seasonId', 'desc')
-        .execute();
-};
+        .execute()
+;
 
-export const getSeason = (db: Kysely<DB>, seasonId: string) => {
-    return db
+export const getSeason =  async (db: Kysely<DB>, seasonId: string) => 
+    db
         .selectFrom('season')
         .select([
             ...seasonColumns,
@@ -75,8 +74,8 @@ export const getSeason = (db: Kysely<DB>, seasonId: string) => {
         ])
         .where('season.seasonId', '=', seasonId)
         .$narrowType<{ platform: Platform }>()
-        .executeTakeFirstOrThrow();
-};
+        .executeTakeFirstOrThrow()
+;
 
 export const createSeason = async (tx: Kysely<DB>, { actor, input, leagueId }: SeasonCreation) => {
     const created = await tx

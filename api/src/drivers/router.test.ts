@@ -1,5 +1,5 @@
 import { driverSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -52,7 +52,7 @@ describe('driver routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(200);
-            expect(driverSchema.parse(body)).toEqual({
+            expect(driverSchema.parse(body)).toStrictEqual({
                 displayName: 'Dee Driver',
                 id: driverId,
                 platform: 'iracing',

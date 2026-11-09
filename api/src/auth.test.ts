@@ -1,11 +1,11 @@
 import type { Auth, AuthHandler } from '@grid-governor/core/auth';
 import type { CreateEmailOptions } from 'resend';
 
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import type { AuthRouteHandler } from './auth/invite-handler.ts';
+import { type AuthRouteHandler,createInviteHandler } from './auth/invite-handler.ts';
 
 import { emailConfig, failingEmails, recordEmails } from '../test/emails.ts';
 import {
@@ -15,7 +15,6 @@ import {
     signIn,
     testPassword,
 } from '../test/helpers.ts';
-import { createInviteHandler } from './auth/invite-handler.ts';
 
 const idSchema = z.object({ id: z.string().min(1) });
 
@@ -49,9 +48,9 @@ const organizationBody = {
     suspensionThresholdPoints: 12,
 };
 
-const get = (path: string, cookie: string) => {
-    return new Request(`http://localhost:3000/api/auth${path}`, { headers: { cookie } });
-};
+const get = (path: string, cookie: string) => 
+    new Request(`http://localhost:3000/api/auth${path}`, { headers: { cookie } })
+;
 
 const post = (path: string, body: Record<string, boolean | number | string>, cookie?: string) => {
     const headers = new Headers({
@@ -165,7 +164,7 @@ describe('Better Auth organization integration', () => {
             .execute();
 
         expect(response.status).toBe(400);
-        expect(users).toEqual([]);
+        expect(users).toStrictEqual([]);
     });
 
     it('should reject signed-out organization creation that names a creator', async () => {
@@ -204,7 +203,7 @@ describe('Better Auth organization integration', () => {
             .where('organizationId', '=', organizationId)
             .execute();
 
-        expect(members).toEqual([{ role: 'owner', userId: 'global-admin' }]);
+        expect(members).toStrictEqual([{ role: 'owner', userId: 'global-admin' }]);
     });
 
     it('should reject duplicate organization slugs', async () => {
@@ -227,7 +226,7 @@ describe('Better Auth organization integration', () => {
             .execute();
 
         expect(response.status).toBe(404);
-        expect(organizations).toEqual([{ id: organizationId }]);
+        expect(organizations).toStrictEqual([{ id: organizationId }]);
     });
 
     it.each([
@@ -245,8 +244,8 @@ describe('Better Auth organization integration', () => {
         const invitations = await invitationIds(organizationId);
 
         expect(response.status).toBe(404);
-        expect(invitations).toEqual([]);
-        expect(sent).toEqual([]);
+        expect(invitations).toStrictEqual([]);
+        expect(sent).toStrictEqual([]);
     });
 
     it('should reject invitations from a global admin who is not a member', async () => {
@@ -261,7 +260,7 @@ describe('Better Auth organization integration', () => {
         const invitations = await invitationIds(organizationId);
 
         expect(response.status).toBe(400);
-        expect(invitations).toEqual([]);
+        expect(invitations).toStrictEqual([]);
     });
 
     it('should keep a pending invitation after failed delivery and resend it', async () => {

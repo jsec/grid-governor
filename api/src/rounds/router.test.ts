@@ -1,5 +1,5 @@
 import { roundSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -166,7 +166,7 @@ describe('round routes', () => {
                 startsAt: '2026-11-08T04:00:00.000Z',
                 track: 'Monza',
             });
-            expect(changes).toEqual([{
+            expect(changes).toStrictEqual([{
                 action: 'update',
                 actorRole: 'manager',
                 changes: [
@@ -204,7 +204,7 @@ describe('round routes', () => {
 
             expect(response.status).toBe(200);
             expect(roundSchema.parse(body)).toMatchObject({ startsAt: '2026-11-08T04:00:00.000Z' });
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should edit a round that has a result', async () => {
@@ -245,7 +245,7 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(403);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {
@@ -288,7 +288,7 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(204);
-            expect(changes).toEqual([{
+            expect(changes).toStrictEqual([{
                 action: 'delete',
                 actorRole: 'manager',
                 changes: [
@@ -335,7 +335,7 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(409);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should respond 409 to a round with a result', async () => {
@@ -358,7 +358,7 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(409);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should respond 409 to a round with an incident', async () => {
@@ -434,7 +434,7 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(403);
-            expect(changes).toEqual([]);
+            expect(changes).toStrictEqual([]);
         });
 
         it('should respond 404 to a global admin who is not a member', async () => {

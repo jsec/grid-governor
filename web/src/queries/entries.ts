@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 
 export function entryListQuery(seasonId: string) {
     return queryOptions({
-        queryFn: () => api.get(`seasons/${seasonId}/entries`).json(entryListSchema),
+        queryFn:  async () => api.get(`seasons/${seasonId}/entries`).json(entryListSchema),
         queryKey: ['seasons', seasonId, 'entries'],
     });
 }

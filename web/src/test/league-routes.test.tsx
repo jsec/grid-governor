@@ -82,7 +82,7 @@ describe('league list route', () => {
         const saturdayCupLink = await screen.findByRole('link', { name: 'Saturday Cup' });
 
         expect(saturdayCupLink).toBeInTheDocument();
-        expect(created).toEqual({
+        expect(created).toStrictEqual({
             banLengthRounds: null,
             name: 'Saturday Cup',
             rulingSlaHours: 24,
@@ -187,7 +187,7 @@ describe('league route', () => {
         const saturdayCupHeading = await screen.findByRole('heading', { name: 'Saturday Cup' });
 
         expect(saturdayCupHeading).toBeInTheDocument();
-        expect(saved).toEqual({
+        expect(saved).toStrictEqual({
             banLengthRounds: 2,
             name: 'Saturday Cup',
             rulingSlaHours: 24,

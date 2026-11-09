@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDatabase, type TestDatabase } from '../testing/database.ts';
+import { createTestDatabase,type TestDatabase } from '../testing/database.ts';
 
 describe('league_membership', () => {
     let fixture: TestDatabase;

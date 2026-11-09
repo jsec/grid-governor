@@ -7,7 +7,7 @@ import { organizationListQuery } from '../../queries/organizations';
 
 export const Route = createFileRoute('/_authenticated/')({
     component: HomeRoute,
-    loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(organizationListQuery()),
+    loader:  async ({ context: { queryClient } }) => queryClient.ensureQueryData(organizationListQuery()),
 });
 
 function HomeRoute() {
@@ -18,7 +18,7 @@ function HomeRoute() {
             <Stack>
                 <Title order={1}>Organizations</Title>
                 {organizations.length === 0 && (
-                    <Text>You aren't a member of any organization yet.</Text>
+                    <Text>You aren&apos;t a member of any organization yet.</Text>
                 )}
                 <List>
                     {organizations.map(organization => (

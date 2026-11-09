@@ -1,5 +1,5 @@
 import { entrySchema } from '@grid-governor/core/schemas';
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -166,7 +166,7 @@ describe('entry routes', () => {
 
             expect(response.status).toBe(200);
             expect(entrySchema.parse(body)).toMatchObject({ carNumber: 7, seasonId });
-            expect(entries).toEqual([
+            expect(entries).toStrictEqual([
                 {
                     action: 'update',
                     actorRole: 'manager',
@@ -193,7 +193,7 @@ describe('entry routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(200);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
 
         it('should respond 409 to a number another entry holds', async () => {
@@ -206,7 +206,7 @@ describe('entry routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'That car number is taken in this season' });
+            expect(body).toStrictEqual({ error: 'That car number is taken in this season' });
         });
 
         it('should let an entry take the number of a withdrawn entry', async () => {
@@ -284,7 +284,7 @@ describe('entry routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(200);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
     });
 
@@ -333,7 +333,7 @@ describe('entry routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'That car number is taken in this season' });
+            expect(body).toStrictEqual({ error: 'That car number is taken in this season' });
         });
     });
 
@@ -354,7 +354,7 @@ describe('entry routes', () => {
                 displayName: 'Dee Racer',
                 id: deeId,
             });
-            expect(entries).toEqual([
+            expect(entries).toStrictEqual([
                 {
                     action: 'update',
                     actorRole: 'manager',
@@ -385,7 +385,7 @@ describe('entry routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'That driver has claimed their profile' });
+            expect(body).toStrictEqual({ error: 'That driver has claimed their profile' });
         });
 
         it('should respond 409 for a driver entered in another organization', async () => {
@@ -432,7 +432,7 @@ describe('entry routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'That driver races in another organization' });
+            expect(body).toStrictEqual({ error: 'That driver races in another organization' });
         });
 
         it('should respond 400 to an empty name', async () => {
@@ -461,8 +461,8 @@ describe('entry routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(204);
-            expect(remaining).toEqual([{ carNumber: 2 }]);
-            expect(entries).toEqual([
+            expect(remaining).toStrictEqual([{ carNumber: 2 }]);
+            expect(entries).toStrictEqual([
                 {
                     action: 'delete',
                     actorRole: 'manager',
@@ -519,7 +519,7 @@ describe('entry routes', () => {
             const body = await response.json();
 
             expect(response.status).toBe(409);
-            expect(body).toEqual({ error: 'That entry has results' });
+            expect(body).toStrictEqual({ error: 'That entry has results' });
         });
     });
 
@@ -535,7 +535,7 @@ describe('entry routes', () => {
             const entries = await auditEntries();
 
             expect(response.status).toBe(403);
-            expect(entries).toEqual([]);
+            expect(entries).toStrictEqual([]);
         });
 
         it.each(routes)('should respond 404 to a non-member on $method $suffix', async (route) => {

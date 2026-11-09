@@ -1,7 +1,6 @@
-import type { RouterHistory } from '@tanstack/react-router';
+import { createRouter,isNotFound,type RouterHistory } from '@tanstack/react-router';
 
 import { QueryClient } from '@tanstack/react-query';
-import { createRouter, isNotFound } from '@tanstack/react-router';
 import { HTTPError } from 'ky';
 
 import { routeTree } from '../routeTree.gen';
@@ -43,7 +42,7 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
 export const router = createAppRouter(queryClient);
 
 declare module '@tanstack/react-router' {
-    // Must be an interface: this merges with the library's Register declaration.
+    // oxlint-disable-next-line typescript/consistent-type-definitions -- merges with TanStack Router's Register declaration
     interface Register {
         router: typeof router;
     }

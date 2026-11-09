@@ -3,13 +3,11 @@ import { Container, Stack, Table, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
-import type { RoundFormValues } from '../../../components/round-form';
-import type { SeasonFormValues } from '../../../components/season-form';
+import { RoundForm,type RoundFormValues } from '../../../components/round-form';
+import { SeasonForm,type SeasonFormValues } from '../../../components/season-form';
 
 import { AnchorLink } from '../../../components/anchor-link';
-import { RoundForm } from '../../../components/round-form';
 import { SeasonEntries } from '../../../components/season-entries';
-import { SeasonForm } from '../../../components/season-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { PLATFORM_LABELS } from '../../../lib/platforms';
@@ -47,9 +45,9 @@ function AddRound({ seasonId }: { seasonId: string }) {
     const queryClient = useQueryClient();
 
     const creation = useMutation({
-        mutationFn: (values: RoundFormValues) =>
+        mutationFn:  async (values: RoundFormValues) =>
             api.post(`seasons/${seasonId}/rounds`, { json: values }),
-        onSuccess: () => queryClient.invalidateQueries({
+        onSuccess:  async () => queryClient.invalidateQueries({
             queryKey: roundListQuery(seasonId).queryKey,
         }),
     });
@@ -86,9 +84,9 @@ function SeasonRoute() {
         : `${season.expiryRounds} rounds`;
 
     const update = useMutation({
-        mutationFn: (values: SeasonFormValues) =>
+        mutationFn:  async (values: SeasonFormValues) =>
             api.put(`seasons/${seasonId}`, { json: values }).json(seasonSchema),
-        onSuccess: (updated) => {
+        onSuccess:  async (updated) => {
             queryClient.setQueryData(seasonQuery(seasonId).queryKey, updated);
 
             return queryClient.invalidateQueries({

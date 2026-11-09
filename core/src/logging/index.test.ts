@@ -34,7 +34,7 @@ describe('createLogger', () => {
         const result = JSON.parse(lines[0]);
 
         expect(lines).toHaveLength(1);
-        expect(result).toEqual({
+        expect(result).toStrictEqual({
             league_id: '67',
             level: 'info',
             msg: 'created the league',
@@ -62,7 +62,7 @@ describe('createLogger', () => {
         const line = JSON.parse(lines[0]);
 
         expect(lines).toHaveLength(1);
-        expect(line.level).toEqual('error');
+        expect(line.level).toBe('error');
     });
 
     it(`should add a child logger's fields to the log`, () => {
@@ -97,7 +97,7 @@ describe('createLogger', () => {
 
         const result = stripVTControlCharacters(lines[0]);
 
-        expect(result).toEqual(
+        expect(result).toStrictEqual(
             expect.stringMatching(/^\d{2}:\d{2}:\d{2} INFO {2}league created league_id=67\n$/),
         );
     });

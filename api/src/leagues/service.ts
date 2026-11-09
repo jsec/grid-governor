@@ -3,9 +3,8 @@ import type { createLeagueSchema, updateLeagueSchema } from '@grid-governor/core
 import type { Kysely } from 'kysely';
 import type { z } from 'zod';
 
-import type { Actor, OrganizationActor } from '../audit.ts';
+import { type Actor, type OrganizationActor,listChanges,recordAudit } from '../audit.ts';
 
-import { listChanges, recordAudit } from '../audit.ts';
 
 const leagueColumns = [
     'banLengthRounds',
@@ -34,22 +33,22 @@ type LeagueUpdate = {
     input: z.infer<typeof updateLeagueSchema>;
 };
 
-export const listLeagues = (db: Kysely<DB>, organizationId: string) => {
-    return db
+export const listLeagues =  async (db: Kysely<DB>, organizationId: string) => 
+    db
         .selectFrom('league')
         .select(leagueColumns)
         .where('organizationId', '=', organizationId)
         .orderBy('name')
-        .execute();
-};
+        .execute()
+;
 
-export const getLeague = (db: Kysely<DB>, leagueId: string) => {
-    return db
+export const getLeague =  async (db: Kysely<DB>, leagueId: string) => 
+    db
         .selectFrom('league')
         .select(leagueColumns)
         .where('leagueId', '=', leagueId)
-        .executeTakeFirstOrThrow();
-};
+        .executeTakeFirstOrThrow()
+;
 
 export const createLeague = async (tx: Kysely<DB>, { actor, input }: LeagueCreation) => {
     const created = await tx

@@ -97,7 +97,7 @@ describe('league staff route', () => {
         const message = await screen.findByText('Dee Driver', { selector: 'td' });
 
         expect(message).toBeInTheDocument();
-        expect(granted).toEqual({ role: 'manager', userId: 'driver' });
+        expect(granted).toStrictEqual({ role: 'manager', userId: 'driver' });
     });
 
     it('should offer only plain members in the grant form', async () => {
@@ -108,7 +108,7 @@ describe('league staff route', () => {
         const memberField = await screen.findByLabelText('Member');
         const options = within(memberField).getAllByRole('option');
 
-        expect(options.map(option => option.textContent)).toEqual(['Max Member', 'Dee Driver']);
+        expect(options.map(option => option.textContent)).toStrictEqual(['Max Member', 'Dee Driver']);
     });
 
     it('should say so when the user already holds the role', async () => {

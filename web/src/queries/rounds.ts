@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 
 export function roundListQuery(seasonId: string) {
     return queryOptions({
-        queryFn: () => api.get(`seasons/${seasonId}/rounds`).json(roundListSchema),
+        queryFn:  async () => api.get(`seasons/${seasonId}/rounds`).json(roundListSchema),
         queryKey: ['seasons', seasonId, 'rounds'],
     });
 }

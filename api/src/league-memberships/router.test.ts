@@ -1,4 +1,4 @@
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -81,7 +81,7 @@ describe('league membership routes', () => {
 
             expect(response.status).toBe(204);
             expect(membership.revokedAt).toBeInstanceOf(Date);
-            expect(entries).toEqual([{
+            expect(entries).toStrictEqual([{
                 action: 'revoke',
                 actorRole: 'admin',
                 actorUserId: 'admin',
