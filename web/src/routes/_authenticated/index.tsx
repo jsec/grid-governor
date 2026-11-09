@@ -7,7 +7,7 @@ import { organizationListQuery } from '../../queries/organizations';
 
 export const Route = createFileRoute('/_authenticated/')({
     component: HomeRoute,
-    loader:  async ({ context: { queryClient } }) => queryClient.ensureQueryData(organizationListQuery()),
+    loader:  async ({ context: { queryClient } }) => queryClient.query({ ...organizationListQuery(), staleTime: 'static' }),
 });
 
 function HomeRoute() {

@@ -29,14 +29,14 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId')({
     component: SeasonRoute,
     loader: async ({ context: { queryClient }, params: { seasonId } }) => {
         const [season] = await Promise.all([
-            queryClient.ensureQueryData(seasonQuery(seasonId)),
-            queryClient.ensureQueryData(roundListQuery(seasonId)),
-            queryClient.ensureQueryData(entryListQuery(seasonId)),
+            queryClient.query({ ...seasonQuery(seasonId), staleTime: 'static' }),
+            queryClient.query({ ...roundListQuery(seasonId), staleTime: 'static' }),
+            queryClient.query({ ...entryListQuery(seasonId), staleTime: 'static' }),
         ]);
 
         await Promise.all([
-            queryClient.ensureQueryData(leagueQuery(season.leagueId)),
-            queryClient.ensureQueryData(leagueRolesQuery(season.leagueId)),
+            queryClient.query({ ...leagueQuery(season.leagueId), staleTime: 'static' }),
+            queryClient.query({ ...leagueRolesQuery(season.leagueId), staleTime: 'static' }),
         ]);
     },
 });

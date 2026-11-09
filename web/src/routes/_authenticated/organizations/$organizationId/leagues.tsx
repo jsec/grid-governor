@@ -13,8 +13,8 @@ import { memberRoleQuery } from '../../../../queries/organizations';
 export const Route = createFileRoute('/_authenticated/organizations/$organizationId/leagues')({
     component: LeaguesRoute,
     loader: async ({ context: { queryClient }, params: { organizationId } }) => {
-        await queryClient.ensureQueryData(leagueListQuery(organizationId));
-        await queryClient.ensureQueryData(memberRoleQuery(organizationId));
+        await queryClient.query({ ...leagueListQuery(organizationId), staleTime: 'static' });
+        await queryClient.query({ ...memberRoleQuery(organizationId), staleTime: 'static' });
     },
 });
 
