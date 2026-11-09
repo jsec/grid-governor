@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import type { z } from 'zod';
 
 import { errorBodySchema, grantLeagueRoleSchema,type leagueRoleSchema } from '@grid-governor/core/schemas';
@@ -87,7 +87,7 @@ function LeagueStaffRoute() {
         ? 'That member already has that role.'
         : grantError.data?.error ?? grant.error?.message;
 
-    const submitGrant = (event: FormEvent<HTMLFormElement>) => {
+    const submitGrant = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const entries = Object.fromEntries(new FormData(event.currentTarget));
 

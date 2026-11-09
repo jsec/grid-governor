@@ -1,5 +1,5 @@
 import { errorBodySchema,platformSchema,type seasonInputSchema } from '@grid-governor/core/schemas';
-import { type FormEvent,useState } from 'react';
+import { type SubmitEvent,useState } from 'react';
 
 import {
     Alert,
@@ -82,7 +82,7 @@ export function SeasonForm({
 
     const positions = Array.from({ length: positionCount }, (_, index) => index);
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 

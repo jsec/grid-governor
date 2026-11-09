@@ -1,5 +1,5 @@
 import { errorBodySchema,type roundInputSchema } from '@grid-governor/core/schemas';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 
 import { Alert, Button, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
@@ -37,7 +37,7 @@ export function RoundForm({ error, isPending, onSubmit, round, submitLabel }: Ro
 
     const startsAt = round.startsAt === null ? '' : toDateTimeLocalValue(round.startsAt);
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 

@@ -6,7 +6,7 @@ import {
     type EntryStatus,
     errorBodySchema,type Platform
 } from '@grid-governor/core/schemas';
-import { type FormEvent,useState } from 'react';
+import { type SubmitEvent,useState } from 'react';
 
 import {
     Alert,
@@ -150,7 +150,7 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
     const notFoundMessage = `No driver has sim ID ${simId} on ${PLATFORM_LABELS[platform]}. `
         + 'Name them to add a new driver.';
 
-    const findDriver = (event: FormEvent<HTMLFormElement>) => {
+    const findDriver = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 
@@ -160,7 +160,7 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
         setSimId(values.simId);
     };
 
-    const addFoundDriver = (event: FormEvent<HTMLFormElement>) => {
+    const addFoundDriver = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 
@@ -172,7 +172,7 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
         creation.mutate(values);
     };
 
-    const addNewDriver = (event: FormEvent<HTMLFormElement>) => {
+    const addNewDriver = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 
@@ -298,7 +298,7 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
         deletion.reset();
     };
 
-    const submitNumber = (event: FormEvent<HTMLFormElement>) => {
+    const submitNumber = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 
@@ -307,7 +307,7 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
         numberChange.mutate(values);
     };
 
-    const submitRename = (event: FormEvent<HTMLFormElement>) => {
+    const submitRename = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 

@@ -1,5 +1,5 @@
 import { errorBodySchema, type leagueSchema,type updateLeagueSchema } from '@grid-governor/core/schemas';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 
 import { Alert, Button, NumberInput, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
@@ -38,7 +38,7 @@ export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: 
     const fieldError = (field: keyof LeagueFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
         const entries = Object.fromEntries(new FormData(form));
