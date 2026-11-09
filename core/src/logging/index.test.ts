@@ -13,7 +13,9 @@ const capture = ({ isTTY }: { isTTY: boolean }) => {
 
     const destination = {
         isTTY,
-        write: (line: string) => { lines.push(line); },
+        write: (line: string) => {
+            lines.push(line);
+        },
     };
 
     return { destination, lines };

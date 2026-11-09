@@ -7,12 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 export const findDriver = async (db: Kysely<DB>, platform: Platform, simId: string) => {
     const driver = await db
         .selectFrom('driver')
-        .select([
-            'displayName',
-            'driverId as id',
-            'platform',
-            'simId',
-        ])
+        .select(['displayName', 'driverId as id', 'platform', 'simId'])
         .$narrowType<{ platform: Platform }>()
         .where('platform', '=', platform)
         .where('simId', '=', simId)

@@ -6,13 +6,12 @@ import type {
     EntryStatus,
     Platform,
 } from '@grid-governor/core/schemas';
-import { type Kysely,sql } from 'kysely';
 
 import { HTTPException } from 'hono/http-exception';
+import { type Kysely, sql } from 'kysely';
 import { jsonBuildObject } from 'kysely/helpers/postgres';
 
-import { type Actor,listChanges,recordAudit } from '../audit.ts';
-
+import { type Actor, listChanges, recordAudit } from '../audit.ts';
 
 const deletedFields = ['carNumber', 'driverId', 'status'] as const;
 
@@ -51,7 +50,7 @@ type EntryUpdate = {
     input: EntryNumber;
 };
 
-const selectEntries = (db: Kysely<DB>) => 
+const selectEntries = (db: Kysely<DB>) =>
     db
         .selectFrom('entry')
         .innerJoin('driver', 'driver.driverId', 'entry.driverId')
@@ -68,8 +67,7 @@ const selectEntries = (db: Kysely<DB>) =>
                 simId: eb.ref('driver.simId'),
             }).as('driver'),
         ])
-        .$narrowType<{ status: EntryStatus }>()
-;
+        .$narrowType<{ status: EntryStatus }>();
 
 const findOrCreateDriver = async (tx: Kysely<DB>, { actor, input, platform }: DriverChoice) => {
     if ('driverId' in input) {
@@ -95,13 +93,12 @@ const findOrCreateDriver = async (tx: Kysely<DB>, { actor, input, platform }: Dr
     return created.driverId;
 };
 
-export const listEntries =  async (db: Kysely<DB>, seasonId: string) => 
+export const listEntries = async (db: Kysely<DB>, seasonId: string) =>
     selectEntries(db)
         .where('entry.seasonId', '=', seasonId)
         .orderBy(eb => eb('entry.status', '=', 'withdrawn'))
         .orderBy('entry.carNumber')
-        .execute()
-;
+        .execute();
 
 export const createEntry = async (tx: Kysely<DB>, { actor, input, seasonId }: EntryCreation) => {
     const season = await tx
@@ -136,9 +133,7 @@ export const createEntry = async (tx: Kysely<DB>, { actor, input, seasonId }: En
         targetType: 'entry',
     });
 
-    return selectEntries(tx)
-        .where('entry.entryId', '=', created.entryId)
-        .executeTakeFirstOrThrow();
+    return selectEntries(tx).where('entry.entryId', '=', created.entryId).executeTakeFirstOrThrow();
 };
 
 export const updateEntry = async (tx: Kysely<DB>, { actor, entryId, input }: EntryUpdate) => {
@@ -152,11 +147,7 @@ export const updateEntry = async (tx: Kysely<DB>, { actor, entryId, input }: Ent
         return current;
     }
 
-    await tx
-        .updateTable('entry')
-        .set(input)
-        .where('entryId', '=', entryId)
-        .execute();
+    await tx.updateTable('entry').set(input).where('entryId', '=', entryId).execute();
 
     await recordAudit(tx, {
         action: 'update',
@@ -166,9 +157,7 @@ export const updateEntry = async (tx: Kysely<DB>, { actor, entryId, input }: Ent
         targetType: 'entry',
     });
 
-    return selectEntries(tx)
-        .where('entry.entryId', '=', entryId)
-        .executeTakeFirstOrThrow();
+    return selectEntries(tx).where('entry.entryId', '=', entryId).executeTakeFirstOrThrow();
 };
 
 export const setEntryStatus = async (
@@ -183,11 +172,7 @@ export const setEntryStatus = async (
         return current;
     }
 
-    await tx
-        .updateTable('entry')
-        .set({ status })
-        .where('entryId', '=', entryId)
-        .execute();
+    await tx.updateTable('entry').set({ status }).where('entryId', '=', entryId).execute();
 
     await recordAudit(tx, {
         action: 'update',
@@ -203,15 +188,10 @@ export const setEntryStatus = async (
         targetType: 'entry',
     });
 
-    return selectEntries(tx)
-        .where('entry.entryId', '=', entryId)
-        .executeTakeFirstOrThrow();
+    return selectEntries(tx).where('entry.entryId', '=', entryId).executeTakeFirstOrThrow();
 };
 
-export const renameDriver = async (
-    tx: Kysely<DB>,
-    { actor, entryId, input }: DriverRename,
-) => {
+export const renameDriver = async (tx: Kysely<DB>, { actor, entryId, input }: DriverRename) => {
     const driver = await tx
         .selectFrom('entry')
         .innerJoin('driver', 'driver.driverId', 'entry.driverId')
@@ -240,11 +220,7 @@ export const renameDriver = async (
     const changes = listChanges(['displayName'], driver, input);
 
     if (changes.length > 0) {
-        await tx
-            .updateTable('driver')
-            .set(input)
-            .where('driverId', '=', driver.driverId)
-            .execute();
+        await tx.updateTable('driver').set(input).where('driverId', '=', driver.driverId).execute();
 
         await recordAudit(tx, {
             action: 'update',
@@ -255,9 +231,7 @@ export const renameDriver = async (
         });
     }
 
-    return selectEntries(tx)
-        .where('entry.entryId', '=', entryId)
-        .executeTakeFirstOrThrow();
+    return selectEntries(tx).where('entry.entryId', '=', entryId).executeTakeFirstOrThrow();
 };
 
 export const deleteEntry = async (tx: Kysely<DB>, { actor, entryId }: EntryDeletion) => {
@@ -267,10 +241,7 @@ export const deleteEntry = async (tx: Kysely<DB>, { actor, entryId }: EntryDelet
         .where('entryId', '=', entryId)
         .executeTakeFirstOrThrow();
 
-    await tx
-        .deleteFrom('entry')
-        .where('entryId', '=', entryId)
-        .execute();
+    await tx.deleteFrom('entry').where('entryId', '=', entryId).execute();
 
     const changes = deletedFields.map(field => ({
         field,

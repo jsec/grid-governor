@@ -1,6 +1,6 @@
+import type { driverSchema } from '@grid-governor/core/schemas';
 import type { z } from 'zod';
 
-import type { driverSchema } from '@grid-governor/core/schemas';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -45,15 +45,17 @@ async function findEntryRow(driverName: string) {
 function mockDriverLookup(driver: null | z.infer<typeof driverSchema>) {
     const searches: URLSearchParams[] = [];
 
-    server.use(http.get('*/api/drivers', ({ request }) => {
-        searches.push(new URL(request.url).searchParams);
+    server.use(
+        http.get('*/api/drivers', ({ request }) => {
+            searches.push(new URL(request.url).searchParams);
 
-        if (!driver) {
-            return HttpResponse.json({ error: 'Not Found' }, { status: 404 });
-        }
+            if (!driver) {
+                return HttpResponse.json({ error: 'Not Found' }, { status: 404 });
+            }
 
-        return HttpResponse.json(driver);
-    }));
+            return HttpResponse.json(driver);
+        }),
+    );
 
     return searches;
 }
@@ -109,12 +111,14 @@ describe('season route entries', () => {
         it('should look up the sim ID on the season platform and add the driver', async () => {
             const searches = mockDriverLookup(entryFixture().driver);
             let created: unknown;
-            server.use(http.post('*/api/seasons/7/entries', async ({ request }) => {
-                created = await request.json();
-                mockEntries([entryFixture()]);
+            server.use(
+                http.post('*/api/seasons/7/entries', async ({ request }) => {
+                    created = await request.json();
+                    mockEntries([entryFixture()]);
 
-                return HttpResponse.json(entryFixture(), { status: 201 });
-            }));
+                    return HttpResponse.json(entryFixture(), { status: 201 });
+                }),
+            );
             renderRoute(seasonPath);
 
             const simId = await screen.findByLabelText(/^Sim ID/);
@@ -128,21 +132,25 @@ describe('season route entries', () => {
             const row = await findEntryRow('Dee Driver');
 
             expect(row.getByRole('cell', { name: 'Confirmed' })).toBeInTheDocument();
-            expect(searches.map(search => Object.fromEntries(search))).toStrictEqual([{
-                platform: 'iracing',
-                simId: 'sim-1',
-            }]);
+            expect(searches.map(search => Object.fromEntries(search))).toStrictEqual([
+                {
+                    platform: 'iracing',
+                    simId: 'sim-1',
+                },
+            ]);
             expect(created).toStrictEqual({ carNumber: 7, driverId: '5' });
         });
 
         it('should ask for a name when no driver has the sim ID and create one', async () => {
             mockDriverLookup(null);
             let created: unknown;
-            server.use(http.post('*/api/seasons/7/entries', async ({ request }) => {
-                created = await request.json();
+            server.use(
+                http.post('*/api/seasons/7/entries', async ({ request }) => {
+                    created = await request.json();
 
-                return HttpResponse.json(entryFixture(), { status: 201 });
-            }));
+                    return HttpResponse.json(entryFixture(), { status: 201 });
+                }),
+            );
             renderRoute(seasonPath);
 
             const simId = await screen.findByLabelText(/^Sim ID/);
@@ -167,10 +175,14 @@ describe('season route entries', () => {
 
         it('should show the message for a car number taken in the season', async () => {
             mockDriverLookup(entryFixture().driver);
-            server.use(http.post('*/api/seasons/7/entries', () => HttpResponse.json(
-                { error: 'That car number is taken in this season' },
-                { status: 409 },
-            )));
+            server.use(
+                http.post('*/api/seasons/7/entries', () =>
+                    HttpResponse.json(
+                        { error: 'That car number is taken in this season' },
+                        { status: 409 },
+                    ),
+                ),
+            );
             renderRoute(seasonPath);
 
             const simId = await screen.findByLabelText(/^Sim ID/);
@@ -191,12 +203,14 @@ describe('season route entries', () => {
         it('should change the car number', async () => {
             mockEntries([entryFixture()]);
             let saved: unknown;
-            server.use(http.put('*/api/entries/11', async ({ request }) => {
-                saved = await request.json();
-                mockEntries([entryFixture({ carNumber: 8 })]);
+            server.use(
+                http.put('*/api/entries/11', async ({ request }) => {
+                    saved = await request.json();
+                    mockEntries([entryFixture({ carNumber: 8 })]);
 
-                return HttpResponse.json(entryFixture({ carNumber: 8 }));
-            }));
+                    return HttpResponse.json(entryFixture({ carNumber: 8 }));
+                }),
+            );
             renderRoute(seasonPath);
 
             const row = await findEntryRow('Dee Driver');
@@ -212,10 +226,14 @@ describe('season route entries', () => {
 
         it('should show the message when the number is taken', async () => {
             mockEntries([entryFixture()]);
-            server.use(http.put('*/api/entries/11', () => HttpResponse.json(
-                { error: 'That car number is taken in this season' },
-                { status: 409 },
-            )));
+            server.use(
+                http.put('*/api/entries/11', () =>
+                    HttpResponse.json(
+                        { error: 'That car number is taken in this season' },
+                        { status: 409 },
+                    ),
+                ),
+            );
             renderRoute(seasonPath);
 
             const row = await findEntryRow('Dee Driver');
@@ -230,11 +248,13 @@ describe('season route entries', () => {
 
         it('should withdraw an entry', async () => {
             mockEntries([entryFixture()]);
-            server.use(http.post('*/api/entries/11/withdraw', () => {
-                mockEntries([entryFixture({ status: 'withdrawn' })]);
+            server.use(
+                http.post('*/api/entries/11/withdraw', () => {
+                    mockEntries([entryFixture({ status: 'withdrawn' })]);
 
-                return HttpResponse.json(entryFixture({ status: 'withdrawn' }));
-            }));
+                    return HttpResponse.json(entryFixture({ status: 'withdrawn' }));
+                }),
+            );
             renderRoute(seasonPath);
 
             const row = await findEntryRow('Dee Driver');
@@ -249,15 +269,17 @@ describe('season route entries', () => {
         it('should rename the driver', async () => {
             mockEntries([entryFixture()]);
             let saved: unknown;
-            server.use(http.put('*/api/entries/11/driver', async ({ request }) => {
-                saved = await request.json();
-                const renamed = entryFixture({
-                    driver: { ...entryFixture().driver, displayName: 'Dee Racer' },
-                });
-                mockEntries([renamed]);
+            server.use(
+                http.put('*/api/entries/11/driver', async ({ request }) => {
+                    saved = await request.json();
+                    const renamed = entryFixture({
+                        driver: { ...entryFixture().driver, displayName: 'Dee Racer' },
+                    });
+                    mockEntries([renamed]);
 
-                return HttpResponse.json(renamed);
-            }));
+                    return HttpResponse.json(renamed);
+                }),
+            );
             renderRoute(seasonPath);
 
             const row = await findEntryRow('Dee Driver');
@@ -275,11 +297,13 @@ describe('season route entries', () => {
 
         it('should delete an entry after confirmation', async () => {
             mockEntries([entryFixture(), withdrawnEntry]);
-            server.use(http.delete('*/api/entries/11', () => {
-                mockEntries([withdrawnEntry]);
+            server.use(
+                http.delete('*/api/entries/11', () => {
+                    mockEntries([withdrawnEntry]);
 
-                return new HttpResponse(null, { status: 204 });
-            }));
+                    return new HttpResponse(null, { status: 204 });
+                }),
+            );
             renderRoute(seasonPath);
 
             const row = await findEntryRow('Dee Driver');
@@ -301,11 +325,13 @@ describe('season route entries', () => {
         it('should lock the platform and still send it while the season has entries', async () => {
             mockEntries([entryFixture()]);
             let saved: unknown;
-            server.use(http.put('*/api/seasons/7', async ({ request }) => {
-                saved = await request.json();
+            server.use(
+                http.put('*/api/seasons/7', async ({ request }) => {
+                    saved = await request.json();
 
-                return HttpResponse.json(seasonFixture());
-            }));
+                    return HttpResponse.json(seasonFixture());
+                }),
+            );
             renderRoute(seasonPath);
 
             const platform = await screen.findByLabelText(/^Platform/);
@@ -314,8 +340,9 @@ describe('season route entries', () => {
             await waitFor(() => expect(saved).toBeDefined());
 
             expect(platform).toBeDisabled();
-            expect(screen.getByText(/platform can't change because this season has entries/))
-                .toBeInTheDocument();
+            expect(
+                screen.getByText(/platform can't change because this season has entries/),
+            ).toBeInTheDocument();
             expect(saved).toMatchObject({ platform: 'iracing' });
         });
     });

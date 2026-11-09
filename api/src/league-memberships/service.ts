@@ -5,8 +5,7 @@ import type { z } from 'zod';
 
 import { HTTPException } from 'hono/http-exception';
 
-import { type Actor,recordAudit } from '../audit.ts';
-
+import { type Actor, recordAudit } from '../audit.ts';
 
 const leagueMembershipColumns = [
     'leagueMembership.grantedAt',
@@ -25,7 +24,11 @@ type RoleRevocation = {
     membershipId: string;
 };
 
-export const listLeagueMemberships =  async (db: Kysely<DB>, leagueId: string, organizationId: string) => 
+export const listLeagueMemberships = async (
+    db: Kysely<DB>,
+    leagueId: string,
+    organizationId: string,
+) =>
     db
         .selectFrom('leagueMembership')
         .innerJoin('member', 'member.userId', 'leagueMembership.userId')
@@ -34,8 +37,7 @@ export const listLeagueMemberships =  async (db: Kysely<DB>, leagueId: string, o
         .where('leagueMembership.revokedAt', 'is', null)
         .where('member.organizationId', '=', organizationId)
         .orderBy('leagueMembership.grantedAt')
-        .execute()
-;
+        .execute();
 
 export const grantLeagueRole = async (tx: Kysely<DB>, { actor, input }: RoleGrant) => {
     const grantee = await tx

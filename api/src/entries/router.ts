@@ -11,10 +11,10 @@ import { deleteEntry, renameDriver, setEntryStatus, updateEntry } from './servic
 export const entryRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.put('/:entryId{[0-9]+}', validateBody(entryNumberSchema), async (ctx) => {
+    router.put('/:entryId{[0-9]+}', validateBody(entryNumberSchema), async ctx => {
         const entryId = ctx.req.param('entryId');
 
-        const entry = await db.transaction().execute(async (tx) => {
+        const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
 
             const actor = await requireLeaguePermission({
@@ -34,10 +34,10 @@ export const entryRouter = (db: Kysely<DB>) => {
         return ctx.json(entry);
     });
 
-    router.post('/:entryId{[0-9]+}/withdraw', async (ctx) => {
+    router.post('/:entryId{[0-9]+}/withdraw', async ctx => {
         const entryId = ctx.req.param('entryId');
 
-        const entry = await db.transaction().execute(async (tx) => {
+        const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
 
             const actor = await requireLeaguePermission({
@@ -57,10 +57,10 @@ export const entryRouter = (db: Kysely<DB>) => {
         return ctx.json(entry);
     });
 
-    router.post('/:entryId{[0-9]+}/reinstate', async (ctx) => {
+    router.post('/:entryId{[0-9]+}/reinstate', async ctx => {
         const entryId = ctx.req.param('entryId');
 
-        const entry = await db.transaction().execute(async (tx) => {
+        const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
 
             const actor = await requireLeaguePermission({
@@ -80,10 +80,10 @@ export const entryRouter = (db: Kysely<DB>) => {
         return ctx.json(entry);
     });
 
-    router.put('/:entryId{[0-9]+}/driver', validateBody(driverRenameSchema), async (ctx) => {
+    router.put('/:entryId{[0-9]+}/driver', validateBody(driverRenameSchema), async ctx => {
         const entryId = ctx.req.param('entryId');
 
-        const entry = await db.transaction().execute(async (tx) => {
+        const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
 
             const actor = await requireLeaguePermission({
@@ -103,10 +103,10 @@ export const entryRouter = (db: Kysely<DB>) => {
         return ctx.json(entry);
     });
 
-    router.delete('/:entryId{[0-9]+}', async (ctx) => {
+    router.delete('/:entryId{[0-9]+}', async ctx => {
         const entryId = ctx.req.param('entryId');
 
-        await db.transaction().execute(async (tx) => {
+        await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
 
             const actor = await requireLeaguePermission({

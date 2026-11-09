@@ -1,11 +1,15 @@
-import { errorBodySchema, type leagueSchema,type updateLeagueSchema } from '@grid-governor/core/schemas';
 import type { SubmitEvent } from 'react';
 
+import {
+    errorBodySchema,
+    type leagueSchema,
+    type updateLeagueSchema,
+} from '@grid-governor/core/schemas';
 import { Alert, Button, NumberInput, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
 import { z } from 'zod';
 
-const optionalNumber = z.string().transform((value) => {
+const optionalNumber = z.string().transform(value => {
     if (value === '') {
         return null;
     }
@@ -86,9 +90,13 @@ export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: 
                     name="banLengthRounds"
                 />
                 {error && issues.length === 0 && (
-                    <Alert color="red" role="alert">{errorBody.data?.error ?? error.message}</Alert>
+                    <Alert color="red" role="alert">
+                        {errorBody.data?.error ?? error.message}
+                    </Alert>
                 )}
-                <Button loading={isPending} type="submit">{submitLabel}</Button>
+                <Button loading={isPending} type="submit">
+                    {submitLabel}
+                </Button>
             </Stack>
         </form>
     );

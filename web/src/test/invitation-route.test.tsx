@@ -11,21 +11,25 @@ describe('invitation route', () => {
         const router = renderRoute('/invitations/invite-123');
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: '/invitations/invite-123' });
+        expect({ ...router.state.location.search }).toStrictEqual({
+            returnTo: '/invitations/invite-123',
+        });
     });
 
     it('should load and accept an invitation as its signed-in recipient', async () => {
         mockSession('member@example.com');
         mockInvitation('member@example.com');
         let acceptedInvitation = '';
-        server.use(http.post('*/api/auth/organization/accept-invitation', async ({ request }) => {
-            acceptedInvitation = await request.text();
+        server.use(
+            http.post('*/api/auth/organization/accept-invitation', async ({ request }) => {
+                acceptedInvitation = await request.text();
 
-            return HttpResponse.json({
-                invitation: { id: 'invite-123', status: 'accepted' },
-                member: { id: 'member-1' },
-            });
-        }));
+                return HttpResponse.json({
+                    invitation: { id: 'invite-123', status: 'accepted' },
+                    member: { id: 'member-1' },
+                });
+            }),
+        );
         renderRoute('/invitations/invite-123');
 
         const organizationName = await screen.findByText(/Club/);
@@ -42,17 +46,25 @@ describe('invitation route', () => {
 
     it('should not accept an invitation for a different signed-in user', async () => {
         mockSession('other@example.com');
-        server.use(http.get('*/api/auth/organization/get-invitation', () =>
-            HttpResponse.json({
-                code: 'YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION',
-                message: 'You are not the recipient of the invitation',
-            }, { status: 403 })));
+        server.use(
+            http.get('*/api/auth/organization/get-invitation', () =>
+                HttpResponse.json(
+                    {
+                        code: 'YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION',
+                        message: 'You are not the recipient of the invitation',
+                    },
+                    { status: 403 },
+                ),
+            ),
+        );
         let isAcceptRequested = false;
-        server.use(http.post('*/api/auth/organization/accept-invitation', () => {
-            isAcceptRequested = true;
+        server.use(
+            http.post('*/api/auth/organization/accept-invitation', () => {
+                isAcceptRequested = true;
 
-            return HttpResponse.json({});
-        }));
+                return HttpResponse.json({});
+            }),
+        );
         const router = renderRoute('/invitations/invite-123');
 
         const alert = await screen.findByRole('alert');
@@ -61,18 +73,23 @@ describe('invitation route', () => {
         fireEvent.click(screen.getByRole('link', { name: /sign in with a different account/i }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: '/invitations/invite-123' });
+        expect({ ...router.state.location.search }).toStrictEqual({
+            returnTo: '/invitations/invite-123',
+        });
         expect(isAcceptRequested).toBe(false);
     });
 
     it('should clear the accepted state when navigating to another invitation', async () => {
         mockSession('member@example.com');
         mockInvitation('member@example.com');
-        server.use(http.post('*/api/auth/organization/accept-invitation', () =>
-            HttpResponse.json({
-                invitation: { id: 'first', status: 'accepted' },
-                member: { id: 'member-1' },
-            })));
+        server.use(
+            http.post('*/api/auth/organization/accept-invitation', () =>
+                HttpResponse.json({
+                    invitation: { id: 'first', status: 'accepted' },
+                    member: { id: 'member-1' },
+                }),
+            ),
+        );
         const router = renderRoute('/invitations/first');
 
         const acceptButton = await screen.findByRole('button', { name: /accept invitation/i });
@@ -108,10 +125,14 @@ describe('invitation route', () => {
     it('should not show success when acceptance fails', async () => {
         mockSession('member@example.com');
         mockInvitation('member@example.com');
-        server.use(http.post('*/api/auth/organization/accept-invitation', () => HttpResponse.json(
-            { code: 'INVITATION_EXPIRED', message: 'Invitation expired' },
-            { status: 400 },
-        )));
+        server.use(
+            http.post('*/api/auth/organization/accept-invitation', () =>
+                HttpResponse.json(
+                    { code: 'INVITATION_EXPIRED', message: 'Invitation expired' },
+                    { status: 400 },
+                ),
+            ),
+        );
         renderRoute('/invitations/invite-123');
 
         const acceptButton = await screen.findByRole('button', { name: /accept invitation/i });

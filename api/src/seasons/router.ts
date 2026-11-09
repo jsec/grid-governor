@@ -19,7 +19,7 @@ import { getSeason, updateSeason } from './service.ts';
 export const seasonRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.get('/:seasonId{[0-9]+}', async (ctx) => {
+    router.get('/:seasonId{[0-9]+}', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
         const leagueId = await requireSeason(db, seasonId);
@@ -31,10 +31,10 @@ export const seasonRouter = (db: Kysely<DB>) => {
         return ctx.json(season);
     });
 
-    router.put('/:seasonId{[0-9]+}', validateBody(seasonInputSchema), async (ctx) => {
+    router.put('/:seasonId{[0-9]+}', validateBody(seasonInputSchema), async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const season = await db.transaction().execute(async (tx) => {
+        const season = await db.transaction().execute(async tx => {
             const leagueId = await lockSeason(tx, seasonId);
 
             const actor = await requireLeaguePermission({
@@ -54,7 +54,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
         return ctx.json(season);
     });
 
-    router.get('/:seasonId{[0-9]+}/rounds', async (ctx) => {
+    router.get('/:seasonId{[0-9]+}/rounds', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
         const leagueId = await requireSeason(db, seasonId);
@@ -66,10 +66,10 @@ export const seasonRouter = (db: Kysely<DB>) => {
         return ctx.json({ rounds });
     });
 
-    router.post('/:seasonId{[0-9]+}/rounds', validateBody(roundInputSchema), async (ctx) => {
+    router.post('/:seasonId{[0-9]+}/rounds', validateBody(roundInputSchema), async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const round = await db.transaction().execute(async (tx) => {
+        const round = await db.transaction().execute(async tx => {
             const leagueId = await lockSeason(tx, seasonId);
 
             const actor = await requireLeaguePermission({
@@ -89,7 +89,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
         return ctx.json(round, 201);
     });
 
-    router.get('/:seasonId{[0-9]+}/entries', async (ctx) => {
+    router.get('/:seasonId{[0-9]+}/entries', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
         const leagueId = await requireSeason(db, seasonId);
@@ -101,10 +101,10 @@ export const seasonRouter = (db: Kysely<DB>) => {
         return ctx.json({ entries });
     });
 
-    router.post('/:seasonId{[0-9]+}/entries', validateBody(entryInputSchema), async (ctx) => {
+    router.post('/:seasonId{[0-9]+}/entries', validateBody(entryInputSchema), async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const entry = await db.transaction().execute(async (tx) => {
+        const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockSeason(tx, seasonId);
 
             const actor = await requireLeaguePermission({

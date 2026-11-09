@@ -6,7 +6,7 @@ import {
     seasonListSchema,
     seasonSchema,
 } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -105,18 +105,18 @@ describe('league routes', () => {
             expect(response.status).toBe(404);
         });
 
-        it.each([
-            '/api/leagues/999',
-            '/api/leagues/abc',
-        ])('should respond 404 to %s', async (path) => {
-            const response = await request({
-                email: 'member@example.test',
-                method: 'GET',
-                path,
-            });
+        it.each(['/api/leagues/999', '/api/leagues/abc'])(
+            'should respond 404 to %s',
+            async path => {
+                const response = await request({
+                    email: 'member@example.test',
+                    method: 'GET',
+                    path,
+                });
 
-            expect(response.status).toBe(404);
-        });
+                expect(response.status).toBe(404);
+            },
+        );
     });
 
     describe('PUT /api/leagues/:leagueId', () => {
@@ -150,22 +150,24 @@ describe('league routes', () => {
                 banLengthRounds: null,
                 name: 'Saturday Cup',
             });
-            expect(changes).toStrictEqual([{
-                action: 'update',
-                actorRole: 'admin',
-                changes: [
-                    {
-                        field: 'banLengthRounds',
-                        from: 2,
-                        to: null,
-                    },
-                    {
-                        field: 'name',
-                        from: 'Sunday Cup',
-                        to: 'Saturday Cup',
-                    },
-                ],
-            }]);
+            expect(changes).toStrictEqual([
+                {
+                    action: 'update',
+                    actorRole: 'admin',
+                    changes: [
+                        {
+                            field: 'banLengthRounds',
+                            from: 2,
+                            to: null,
+                        },
+                        {
+                            field: 'name',
+                            from: 'Sunday Cup',
+                            to: 'Saturday Cup',
+                        },
+                    ],
+                },
+            ]);
         });
 
         it('should record nothing when no field changes', async () => {
@@ -238,7 +240,8 @@ describe('league season routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const league = await fixture.db.insertInto('league')
+        const league = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
@@ -246,7 +249,8 @@ describe('league season routes', () => {
         leagueId = league.leagueId;
         seasonsPath = `/api/leagues/${leagueId}/seasons`;
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -279,7 +283,8 @@ describe('league season routes', () => {
     });
 
     async function insertSeason(name: string) {
-        const { seasonId } = await fixture.db.insertInto('season')
+        const { seasonId } = await fixture.db
+            .insertInto('season')
             .values({
                 ...seasonBody,
                 leagueId,
@@ -292,7 +297,8 @@ describe('league season routes', () => {
     }
 
     async function addResult(seasonId: string) {
-        const { driverId } = await fixture.db.insertInto('driver')
+        const { driverId } = await fixture.db
+            .insertInto('driver')
             .values({
                 displayName: 'Dee Driver',
                 platform: 'iracing',
@@ -301,7 +307,8 @@ describe('league season routes', () => {
             .returning('driverId')
             .executeTakeFirstOrThrow();
 
-        const { entryId } = await fixture.db.insertInto('entry')
+        const { entryId } = await fixture.db
+            .insertInto('entry')
             .values({
                 carNumber: 7,
                 driverId,
@@ -311,7 +318,8 @@ describe('league season routes', () => {
             .returning('entryId')
             .executeTakeFirstOrThrow();
 
-        const { roundId } = await fixture.db.insertInto('round')
+        const { roundId } = await fixture.db
+            .insertInto('round')
             .values({
                 ordinal: 1,
                 seasonId,
@@ -320,7 +328,8 @@ describe('league season routes', () => {
             .returning('roundId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('result')
+        await fixture.db
+            .insertInto('result')
             .values({
                 entryId,
                 roundId,
@@ -391,12 +400,14 @@ describe('league season routes', () => {
                 hasResults: false,
                 leagueId,
             });
-            expect(entries).toStrictEqual([{
-                action: 'create',
-                actorRole: role,
-                actorUserId: userId,
-                targetType: 'season',
-            }]);
+            expect(entries).toStrictEqual([
+                {
+                    action: 'create',
+                    actorRole: role,
+                    actorUserId: userId,
+                    targetType: 'season',
+                },
+            ]);
         });
 
         it('should respond 403 to a steward and record nothing', async () => {
@@ -440,10 +451,7 @@ describe('league season routes', () => {
             expect(response.status).toBe(400);
             expect(body).toMatchObject({
                 error: 'Invalid request',
-                issues: [
-                    { path: ['expiryRounds'] },
-                    { path: ['pointsScheme'] },
-                ],
+                issues: [{ path: ['expiryRounds'] }, { path: ['pointsScheme'] }],
             });
         });
 
@@ -472,7 +480,8 @@ describe('league membership and role routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const league = await fixture.db.insertInto('league')
+        const league = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
@@ -498,7 +507,8 @@ describe('league membership and role routes', () => {
     });
 
     async function grant(userId: string, role: string) {
-        const { membershipId } = await fixture.db.insertInto('leagueMembership')
+        const { membershipId } = await fixture.db
+            .insertInto('leagueMembership')
             .values({
                 leagueId,
                 role,
@@ -522,7 +532,8 @@ describe('league membership and role routes', () => {
             const stewardId = await grant('member', 'steward');
             const revokedId = await grant('driver', 'manager');
             await grant('global-admin', 'appeals');
-            await fixture.db.updateTable('leagueMembership')
+            await fixture.db
+                .updateTable('leagueMembership')
                 .set({ revokedAt: new Date() })
                 .where('membershipId', '=', revokedId)
                 .execute();
@@ -556,7 +567,7 @@ describe('league membership and role routes', () => {
     });
 
     describe('POST /api/leagues/:leagueId/memberships', () => {
-        it.each(['owner', 'admin'])('should let an %s grant a role and record it', async (role) => {
+        it.each(['owner', 'admin'])('should let an %s grant a role and record it', async role => {
             const response = await request({
                 body: {
                     role: 'steward',
@@ -575,12 +586,14 @@ describe('league membership and role routes', () => {
                 role: 'steward',
                 userId: 'member',
             });
-            expect(entries).toStrictEqual([{
-                action: 'grant',
-                actorRole: role,
-                actorUserId: role,
-                targetType: 'league_membership',
-            }]);
+            expect(entries).toStrictEqual([
+                {
+                    action: 'grant',
+                    actorRole: role,
+                    actorUserId: role,
+                    targetType: 'league_membership',
+                },
+            ]);
         });
 
         it('should respond 403 to a plain member and record nothing', async () => {
@@ -614,10 +627,7 @@ describe('league membership and role routes', () => {
             expect(response.status).toBe(404);
         });
 
-        it.each([
-            'admin',
-            'global-admin',
-        ])('should respond 400 to a grant for %s', async (userId) => {
+        it.each(['admin', 'global-admin'])('should respond 400 to a grant for %s', async userId => {
             const response = await request({
                 body: {
                     role: 'steward',
@@ -667,10 +677,11 @@ describe('league membership and role routes', () => {
     });
 
     describe('GET /api/leagues/:leagueId/roles', () => {
-        it('should return a member\'s organization role and active league roles', async () => {
+        it("should return a member's organization role and active league roles", async () => {
             await grant('member', 'steward');
             const revokedId = await grant('member', 'manager');
-            await fixture.db.updateTable('leagueMembership')
+            await fixture.db
+                .updateTable('leagueMembership')
                 .set({ revokedAt: new Date() })
                 .where('membershipId', '=', revokedId)
                 .execute();
@@ -689,7 +700,7 @@ describe('league membership and role routes', () => {
             });
         });
 
-        it('should return an owner\'s organization role with no league roles', async () => {
+        it("should return an owner's organization role with no league roles", async () => {
             const response = await request({
                 email: 'owner@example.test',
                 method: 'GET',

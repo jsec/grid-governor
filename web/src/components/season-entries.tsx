@@ -4,10 +4,9 @@ import {
     type EntryNumber,
     type entrySchema,
     type EntryStatus,
-    errorBodySchema,type Platform
+    errorBodySchema,
+    type Platform,
 } from '@grid-governor/core/schemas';
-import { type SubmitEvent,useState } from 'react';
-
 import {
     Alert,
     Button,
@@ -21,6 +20,7 @@ import {
 } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HTTPError } from 'ky';
+import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
@@ -135,11 +135,12 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
     });
 
     const creation = useMutation({
-        mutationFn:  async (input: EntryInput) =>
+        mutationFn: async (input: EntryInput) =>
             api.post(`seasons/${seasonId}/entries`, { json: input }),
-        onSuccess:  async () => queryClient.invalidateQueries({
-            queryKey: entryListQuery(seasonId).queryKey,
-        }),
+        onSuccess: async () =>
+            queryClient.invalidateQueries({
+                queryKey: entryListQuery(seasonId).queryKey,
+            }),
     });
 
     const driver = lookup.data;
@@ -147,8 +148,9 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
         creation.error instanceof HTTPError ? creation.error.data : null,
     );
     const creationErrorMessage = errorBody.data?.error ?? creation.error?.message;
-    const notFoundMessage = `No driver has sim ID ${simId} on ${PLATFORM_LABELS[platform]}. `
-        + 'Name them to add a new driver.';
+    const notFoundMessage =
+        `No driver has sim ID ${simId} on ${PLATFORM_LABELS[platform]}. ` +
+        'Name them to add a new driver.';
 
     const findDriver = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -199,7 +201,9 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
                 </Group>
             </form>
             {lookup.isError && (
-                <Alert color="red" role="alert">The driver lookup failed.</Alert>
+                <Alert color="red" role="alert">
+                    The driver lookup failed.
+                </Alert>
             )}
             {driver && (
                 <form onSubmit={addFoundDriver}>
@@ -227,7 +231,9 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
                 </form>
             )}
             {creation.error && (
-                <Alert color="red" role="alert">{creationErrorMessage}</Alert>
+                <Alert color="red" role="alert">
+                    {creationErrorMessage}
+                </Alert>
             )}
         </Stack>
     );
@@ -252,30 +258,31 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
     const queryClient = useQueryClient();
     const [action, setAction] = useState<EntryAction | null>(null);
 
-    const onSuccess =  async () => {
+    const onSuccess = async () => {
         setAction(null);
 
         return queryClient.invalidateQueries({ queryKey: entryListQuery(seasonId).queryKey });
     };
 
     const numberChange = useMutation({
-        mutationFn:  async (values: EntryNumber) => api.put(`entries/${entry.id}`, { json: values }),
+        mutationFn: async (values: EntryNumber) => api.put(`entries/${entry.id}`, { json: values }),
         onSuccess,
     });
 
     const statusChange = useMutation({
-        mutationFn:  async (change: 'reinstate' | 'withdraw') => api.post(`entries/${entry.id}/${change}`),
+        mutationFn: async (change: 'reinstate' | 'withdraw') =>
+            api.post(`entries/${entry.id}/${change}`),
         onSuccess,
     });
 
     const rename = useMutation({
-        mutationFn:  async (values: DriverRenameInput) =>
+        mutationFn: async (values: DriverRenameInput) =>
             api.put(`entries/${entry.id}/driver`, { json: values }),
         onSuccess,
     });
 
     const deletion = useMutation({
-        mutationFn:  async () => api.delete(`entries/${entry.id}`),
+        mutationFn: async () => api.delete(`entries/${entry.id}`),
         onSuccess,
     });
 
@@ -287,8 +294,7 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
     const isWithdrawn = entry.status === 'withdrawn';
     const statusChangeType = isWithdrawn ? 'reinstate' : 'withdraw';
     const statusChangeLabel = isWithdrawn ? 'Reinstate' : 'Withdraw';
-    const deletionQuestion = `Delete car ${entry.carNumber}, ${entry.driver.displayName}? `
-        + 'It can\'t be undone.';
+    const deletionQuestion = `Delete car ${entry.carNumber}, ${entry.driver.displayName}? It can't be undone.`;
 
     const close = () => {
         setAction(null);
@@ -372,7 +378,9 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
                                     <Button loading={numberChange.isPending} type="submit">
                                         Save
                                     </Button>
-                                    <Button onClick={close} variant="default">Cancel</Button>
+                                    <Button onClick={close} variant="default">
+                                        Cancel
+                                    </Button>
                                 </Group>
                             </form>
                         )}
@@ -388,7 +396,9 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
                                     <Button loading={rename.isPending} type="submit">
                                         Save
                                     </Button>
-                                    <Button onClick={close} variant="default">Cancel</Button>
+                                    <Button onClick={close} variant="default">
+                                        Cancel
+                                    </Button>
                                 </Group>
                             </form>
                         )}
@@ -403,11 +413,17 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
                                     >
                                         Delete
                                     </Button>
-                                    <Button onClick={close} variant="default">Cancel</Button>
+                                    <Button onClick={close} variant="default">
+                                        Cancel
+                                    </Button>
                                 </Group>
                             </>
                         )}
-                        {error && <Alert color="red" role="alert">{errorMessage}</Alert>}
+                        {error && (
+                            <Alert color="red" role="alert">
+                                {errorMessage}
+                            </Alert>
+                        )}
                     </Stack>
                 </Table.Td>
             )}

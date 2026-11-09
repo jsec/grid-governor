@@ -5,7 +5,7 @@ export default defineConfig({
     extends: [react],
     ignorePatterns: ['dist', 'src/routeTree.gen.ts'],
     rules: {
-        curly: ['error', 'all'],
+        'curly': ['error', 'all'],
         'import/consistent-type-specifier-style': 'off',
         'import/no-duplicates': ['error', { preferInline: true }],
         'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],

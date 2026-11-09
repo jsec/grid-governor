@@ -39,9 +39,12 @@ type PermissionCheck = {
     userId: string;
 };
 
-export const requirePermission = async (
-    { db, organizationId, permissions, userId }: PermissionCheck,
-): Promise<OrganizationActor> => {
+export const requirePermission = async ({
+    db,
+    organizationId,
+    permissions,
+    userId,
+}: PermissionCheck): Promise<OrganizationActor> => {
     const role = await requireMember(db, userId, organizationId);
 
     const { success: isAuthorized } = roles[role].authorize(permissions);
@@ -57,9 +60,12 @@ export const requirePermission = async (
     };
 };
 
-export const requireLeaguePermission = async (
-    { db, leagueId, permissions, userId }: LeaguePermissionCheck,
-): Promise<Actor> => {
+export const requireLeaguePermission = async ({
+    db,
+    leagueId,
+    permissions,
+    userId,
+}: LeaguePermissionCheck): Promise<Actor> => {
     const organizationId = await requireLeague(db, leagueId);
     const organizationRole = await requireMember(db, userId, organizationId);
 

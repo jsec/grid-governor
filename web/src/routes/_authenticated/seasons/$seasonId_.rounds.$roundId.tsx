@@ -4,9 +4,8 @@ import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
 import { HTTPError } from 'ky';
 import { useState } from 'react';
 
-import { RoundForm,type RoundFormValues } from '../../../components/round-form';
-
 import { AnchorLink } from '../../../components/anchor-link';
+import { RoundForm, type RoundFormValues } from '../../../components/round-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { formatRoundStart } from '../../../lib/round-start';
@@ -35,22 +34,25 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId_/rounds/
 function RoundRoute() {
     const { roundId, seasonId } = Route.useParams();
     const { data: season } = useSuspenseQuery(seasonQuery(seasonId));
-    const { data: { rounds } } = useSuspenseQuery(roundListQuery(seasonId));
+    const {
+        data: { rounds },
+    } = useSuspenseQuery(roundListQuery(seasonId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(season.leagueId));
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
     const update = useMutation({
-        mutationFn:  async (values: RoundFormValues) =>
+        mutationFn: async (values: RoundFormValues) =>
             api.put(`rounds/${roundId}`, { json: values }),
-        onSuccess:  async () => queryClient.invalidateQueries({
-            queryKey: roundListQuery(seasonId).queryKey,
-        }),
+        onSuccess: async () =>
+            queryClient.invalidateQueries({
+                queryKey: roundListQuery(seasonId).queryKey,
+            }),
     });
 
     const deletion = useMutation({
-        mutationFn:  async () => api.delete(`rounds/${roundId}`),
+        mutationFn: async () => api.delete(`rounds/${roundId}`),
         onSuccess: async () => {
             await navigate({ params: { seasonId }, to: '/seasons/$seasonId' });
 
@@ -68,11 +70,11 @@ function RoundRoute() {
 
     const hasUpdatePermission = hasLeaguePermission(roles, { round: ['update'] });
     const isLastRound = round.id === rounds.at(-1)?.id;
-    const isDeleteConflict = deletion.error instanceof HTTPError
-        && deletion.error.response.status === 409;
+    const isDeleteConflict =
+        deletion.error instanceof HTTPError && deletion.error.response.status === 409;
     const deletionErrorMessage = isDeleteConflict
-        ? 'This round has results, incidents or bans and can\'t be deleted.'
-        : 'The round couldn\'t be deleted.';
+        ? "This round has results, incidents or bans and can't be deleted."
+        : "The round couldn't be deleted.";
     const deletionQuestion = `Delete Round ${round.ordinal} at ${round.track}? It can't be undone.`;
 
     return (
@@ -138,7 +140,9 @@ function RoundRoute() {
                             </Button>
                         )}
                         {deletion.error && (
-                            <Alert color="red" role="alert">{deletionErrorMessage}</Alert>
+                            <Alert color="red" role="alert">
+                                {deletionErrorMessage}
+                            </Alert>
                         )}
                     </Stack>
                 )}

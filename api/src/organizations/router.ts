@@ -11,7 +11,7 @@ import { validateBody } from '../middleware/validator.ts';
 export const organizationRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.get('/:organizationId/leagues', async (ctx) => {
+    router.get('/:organizationId/leagues', async ctx => {
         const organizationId = ctx.req.param('organizationId');
 
         await requireMember(db, ctx.var.user.id, organizationId);
@@ -21,8 +21,8 @@ export const organizationRouter = (db: Kysely<DB>) => {
         return ctx.json({ leagues });
     });
 
-    router.post('/:organizationId/leagues', validateBody(createLeagueSchema), async (ctx) => {
-        const league = await db.transaction().execute(async (tx) => {
+    router.post('/:organizationId/leagues', validateBody(createLeagueSchema), async ctx => {
+        const league = await db.transaction().execute(async tx => {
             const actor = await requirePermission({
                 db: tx,
                 organizationId: ctx.req.param('organizationId'),

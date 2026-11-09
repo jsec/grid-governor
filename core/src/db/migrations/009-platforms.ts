@@ -1,20 +1,11 @@
 import { type Kysely, sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>) {
-    await db.schema
-        .alterTable('entry')
-        .dropConstraint('entry_driver_id_platform_fkey')
-        .execute();
+    await db.schema.alterTable('entry').dropConstraint('entry_driver_id_platform_fkey').execute();
 
-    await db.schema
-        .alterTable('entry')
-        .dropConstraint('entry_season_id_platform_fkey')
-        .execute();
+    await db.schema.alterTable('entry').dropConstraint('entry_season_id_platform_fkey').execute();
 
-    await db.schema
-        .alterTable('entry')
-        .dropColumn('platform')
-        .execute();
+    await db.schema.alterTable('entry').dropColumn('platform').execute();
 
     await db.schema
         .alterTable('entry')
@@ -26,15 +17,9 @@ export async function down(db: Kysely<unknown>) {
         .addForeignKeyConstraint('entry_season_id_fkey', ['season_id'], 'season', ['season_id'])
         .execute();
 
-    await db.schema
-        .alterTable('season')
-        .dropColumn('platform')
-        .execute();
+    await db.schema.alterTable('season').dropColumn('platform').execute();
 
-    await db.schema
-        .alterTable('driver')
-        .dropColumn('platform')
-        .execute();
+    await db.schema.alterTable('driver').dropColumn('platform').execute();
 
     await db.schema
         .alterTable('driver')
@@ -45,10 +30,12 @@ export async function down(db: Kysely<unknown>) {
 export async function up(db: Kysely<unknown>) {
     await db.schema
         .alterTable('driver')
-        .addColumn('platform', 'text', column => column
-            .notNull()
-            .defaultTo('iracing')
-            .check(sql`platform in ('acc', 'iracing', 'lmu')`))
+        .addColumn('platform', 'text', column =>
+            column
+                .notNull()
+                .defaultTo('iracing')
+                .check(sql`platform in ('acc', 'iracing', 'lmu')`),
+        )
         .execute();
 
     await db.schema
@@ -56,10 +43,7 @@ export async function up(db: Kysely<unknown>) {
         .alterColumn('platform', column => column.dropDefault())
         .execute();
 
-    await db.schema
-        .alterTable('driver')
-        .dropConstraint('driver_sim_id_key')
-        .execute();
+    await db.schema.alterTable('driver').dropConstraint('driver_sim_id_key').execute();
 
     await db.schema
         .alterTable('driver')
@@ -73,10 +57,12 @@ export async function up(db: Kysely<unknown>) {
 
     await db.schema
         .alterTable('season')
-        .addColumn('platform', 'text', column => column
-            .notNull()
-            .defaultTo('iracing')
-            .check(sql`platform in ('acc', 'iracing', 'lmu')`))
+        .addColumn('platform', 'text', column =>
+            column
+                .notNull()
+                .defaultTo('iracing')
+                .check(sql`platform in ('acc', 'iracing', 'lmu')`),
+        )
         .execute();
 
     await db.schema
@@ -99,15 +85,9 @@ export async function up(db: Kysely<unknown>) {
         .alterColumn('platform', column => column.dropDefault())
         .execute();
 
-    await db.schema
-        .alterTable('entry')
-        .dropConstraint('entry_driver_id_fkey')
-        .execute();
+    await db.schema.alterTable('entry').dropConstraint('entry_driver_id_fkey').execute();
 
-    await db.schema
-        .alterTable('entry')
-        .dropConstraint('entry_season_id_fkey')
-        .execute();
+    await db.schema.alterTable('entry').dropConstraint('entry_season_id_fkey').execute();
 
     await db.schema
         .alterTable('entry')

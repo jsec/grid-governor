@@ -42,8 +42,10 @@ describe('season routes', () => {
                 const link = await screen.findByRole('link', { name: '2027' });
 
                 expect(link).toHaveAttribute('href', '/seasons/8');
-                expect(screen.getByRole('link', { name: '2026' }))
-                    .toHaveAttribute('href', '/seasons/7');
+                expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute(
+                    'href',
+                    '/seasons/7',
+                );
             });
 
             it('should say so when the league has no seasons', async () => {
@@ -65,7 +67,9 @@ describe('season routes', () => {
 
                 await screen.findByText('No seasons yet.');
 
-                expect(screen.queryByRole('button', { name: 'Create season' })).not.toBeInTheDocument();
+                expect(
+                    screen.queryByRole('button', { name: 'Create season' }),
+                ).not.toBeInTheDocument();
             });
 
             it('should start a first season with the default ladder', async () => {
@@ -85,12 +89,14 @@ describe('season routes', () => {
 
             it('should start from the latest season with an empty name', async () => {
                 mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
-                mockSeasons([seasonFixture({
-                    expiryRounds: 4,
-                    platform: 'acc',
-                    pointsScheme: [10, 5],
-                    poleBonus: 1,
-                })]);
+                mockSeasons([
+                    seasonFixture({
+                        expiryRounds: 4,
+                        platform: 'acc',
+                        pointsScheme: [10, 5],
+                        poleBonus: 1,
+                    }),
+                ]);
                 renderRoute(leaguePath);
 
                 const firstPosition = await screen.findByLabelText(/^Position 1\b/);
@@ -108,12 +114,16 @@ describe('season routes', () => {
                 mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
                 mockSeasons([seasonFixture()]);
                 let created: unknown;
-                server.use(http.post('*/api/leagues/1/seasons', async ({ request }) => {
-                    created = await request.json();
-                    mockSeasons([seasonFixture({ id: '8', name: '2027' }), seasonFixture()]);
+                server.use(
+                    http.post('*/api/leagues/1/seasons', async ({ request }) => {
+                        created = await request.json();
+                        mockSeasons([seasonFixture({ id: '8', name: '2027' }), seasonFixture()]);
 
-                    return HttpResponse.json(seasonFixture({ id: '8', name: '2027' }), { status: 201 });
-                }));
+                        return HttpResponse.json(seasonFixture({ id: '8', name: '2027' }), {
+                            status: 201,
+                        });
+                    }),
+                );
                 renderRoute(leaguePath);
 
                 const name = await screen.findByLabelText(/^Name/);
@@ -137,8 +147,11 @@ describe('season routes', () => {
             it('should say so when the name is taken', async () => {
                 mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
                 mockSeasons([seasonFixture()]);
-                server.use(http.post('*/api/leagues/1/seasons', () =>
-                    HttpResponse.json({ error: 'Conflict' }, { status: 409 })));
+                server.use(
+                    http.post('*/api/leagues/1/seasons', () =>
+                        HttpResponse.json({ error: 'Conflict' }, { status: 409 }),
+                    ),
+                );
                 renderRoute(leaguePath);
 
                 const name = await screen.findByLabelText(/^Name/);
@@ -188,8 +201,10 @@ describe('season routes', () => {
             const heading = await screen.findByRole('heading', { name: '2026' });
 
             expect(heading).toBeInTheDocument();
-            expect(screen.getByRole('link', { name: 'Sunday Cup' }))
-                .toHaveAttribute('href', '/leagues/1');
+            expect(screen.getByRole('link', { name: 'Sunday Cup' })).toHaveAttribute(
+                'href',
+                '/leagues/1',
+            );
             expect(screen.getByText('25, 18, 15')).toBeInTheDocument();
             expect(screen.getByText('iRacing')).toBeInTheDocument();
             expect(screen.getByText('End of season')).toBeInTheDocument();
@@ -200,11 +215,15 @@ describe('season routes', () => {
             mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
             mockSeason({ expiryRounds: 3 });
             let saved: unknown;
-            server.use(http.put('*/api/seasons/7', async ({ request }) => {
-                saved = await request.json();
+            server.use(
+                http.put('*/api/seasons/7', async ({ request }) => {
+                    saved = await request.json();
 
-                return HttpResponse.json(seasonFixture({ expiryRounds: 3, name: '2026 Spring' }));
-            }));
+                    return HttpResponse.json(
+                        seasonFixture({ expiryRounds: 3, name: '2026 Spring' }),
+                    );
+                }),
+            );
             renderRoute(seasonPath);
 
             const name = await screen.findByLabelText(/^Name/);
@@ -245,15 +264,19 @@ describe('season routes', () => {
             mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
             mockSeason({ hasResults: true, platform: 'lmu' });
             let saved: unknown;
-            server.use(http.put('*/api/seasons/7', async ({ request }) => {
-                saved = await request.json();
+            server.use(
+                http.put('*/api/seasons/7', async ({ request }) => {
+                    saved = await request.json();
 
-                return HttpResponse.json(seasonFixture({
-                    hasResults: true,
-                    name: '2026 Spring',
-                    platform: 'lmu',
-                }));
-            }));
+                    return HttpResponse.json(
+                        seasonFixture({
+                            hasResults: true,
+                            name: '2026 Spring',
+                            platform: 'lmu',
+                        }),
+                    );
+                }),
+            );
             renderRoute(seasonPath);
 
             const name = await screen.findByLabelText(/^Name/);
@@ -277,8 +300,11 @@ describe('season routes', () => {
         it('should name both causes when a save gets 409', async () => {
             mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
             mockSeason();
-            server.use(http.put('*/api/seasons/7', () =>
-                HttpResponse.json({ error: 'Conflict' }, { status: 409 })));
+            server.use(
+                http.put('*/api/seasons/7', () =>
+                    HttpResponse.json({ error: 'Conflict' }, { status: 409 }),
+                ),
+            );
             renderRoute(seasonPath);
 
             const button = await screen.findByRole('button', { name: 'Save changes' });
@@ -290,8 +316,11 @@ describe('season routes', () => {
         });
 
         it('should show the not-found view for an unknown season', async () => {
-            server.use(http.get('*/api/seasons/7', () =>
-                HttpResponse.json({ error: 'Not Found' }, { status: 404 })));
+            server.use(
+                http.get('*/api/seasons/7', () =>
+                    HttpResponse.json({ error: 'Not Found' }, { status: 404 }),
+                ),
+            );
             renderRoute(seasonPath);
 
             const heading = await screen.findByRole('heading', { name: 'Not found' });

@@ -5,7 +5,7 @@ import {
     roundSchema,
     seasonSchema,
 } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -41,14 +41,16 @@ describe('season routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const league = await fixture.db.insertInto('league')
+        const league = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
         leagueId = league.leagueId;
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -81,7 +83,8 @@ describe('season routes', () => {
     });
 
     async function insertSeason(name: string) {
-        const { seasonId } = await fixture.db.insertInto('season')
+        const { seasonId } = await fixture.db
+            .insertInto('season')
             .values({
                 ...seasonBody,
                 leagueId,
@@ -94,7 +97,8 @@ describe('season routes', () => {
     }
 
     async function addResult(seasonId: string) {
-        const { driverId } = await fixture.db.insertInto('driver')
+        const { driverId } = await fixture.db
+            .insertInto('driver')
             .values({
                 displayName: 'Dee Driver',
                 platform: 'iracing',
@@ -103,7 +107,8 @@ describe('season routes', () => {
             .returning('driverId')
             .executeTakeFirstOrThrow();
 
-        const { entryId } = await fixture.db.insertInto('entry')
+        const { entryId } = await fixture.db
+            .insertInto('entry')
             .values({
                 carNumber: 7,
                 driverId,
@@ -113,7 +118,8 @@ describe('season routes', () => {
             .returning('entryId')
             .executeTakeFirstOrThrow();
 
-        const { roundId } = await fixture.db.insertInto('round')
+        const { roundId } = await fixture.db
+            .insertInto('round')
             .values({
                 ordinal: 1,
                 seasonId,
@@ -122,7 +128,8 @@ describe('season routes', () => {
             .returning('roundId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('result')
+        await fixture.db
+            .insertInto('result')
             .values({
                 entryId,
                 roundId,
@@ -174,18 +181,18 @@ describe('season routes', () => {
             expect(response.status).toBe(404);
         });
 
-        it.each([
-            '/api/seasons/999',
-            '/api/seasons/abc',
-        ])('should respond 404 to %s', async (path) => {
-            const response = await request({
-                email: 'owner@example.test',
-                method: 'GET',
-                path,
-            });
+        it.each(['/api/seasons/999', '/api/seasons/abc'])(
+            'should respond 404 to %s',
+            async path => {
+                const response = await request({
+                    email: 'owner@example.test',
+                    method: 'GET',
+                    path,
+                });
 
-            expect(response.status).toBe(404);
-        });
+                expect(response.status).toBe(404);
+            },
+        );
     });
 
     describe('PUT /api/seasons/:seasonId', () => {
@@ -207,16 +214,20 @@ describe('season routes', () => {
 
             expect(response.status).toBe(200);
             expect(seasonSchema.parse(body)).toMatchObject({ hasResults: false, name: '2027' });
-            expect(changes).toStrictEqual([{
-                action: 'update',
-                actorRole: 'manager',
-                changes: [{
-                    field: 'name',
-                    from: '2026',
-                    to: '2027',
-                }],
-                targetType: 'season',
-            }]);
+            expect(changes).toStrictEqual([
+                {
+                    action: 'update',
+                    actorRole: 'manager',
+                    changes: [
+                        {
+                            field: 'name',
+                            from: '2026',
+                            to: '2027',
+                        },
+                    ],
+                    targetType: 'season',
+                },
+            ]);
         });
 
         it('should change the scoring before the season has results', async () => {
@@ -238,16 +249,20 @@ describe('season routes', () => {
 
             expect(response.status).toBe(200);
             expect(seasonSchema.parse(body)).toMatchObject({ pointsScheme: [10, 5] });
-            expect(changes).toStrictEqual([{
-                action: 'update',
-                actorRole: 'owner',
-                changes: [{
-                    field: 'pointsScheme',
-                    from: [25, 18, 15],
-                    to: [10, 5],
-                }],
-                targetType: 'season',
-            }]);
+            expect(changes).toStrictEqual([
+                {
+                    action: 'update',
+                    actorRole: 'owner',
+                    changes: [
+                        {
+                            field: 'pointsScheme',
+                            from: [25, 18, 15],
+                            to: [10, 5],
+                        },
+                    ],
+                    targetType: 'season',
+                },
+            ]);
         });
 
         it('should record nothing when no field changes', async () => {
@@ -317,7 +332,8 @@ describe('season routes', () => {
         it('should respond 409 to a platform change on a season with entries', async () => {
             const seasonId = await insertSeason('2026');
             const path = `/api/seasons/${seasonId}`;
-            const { driverId } = await fixture.db.insertInto('driver')
+            const { driverId } = await fixture.db
+                .insertInto('driver')
                 .values({
                     displayName: 'Dee Driver',
                     platform: 'iracing',
@@ -325,7 +341,8 @@ describe('season routes', () => {
                 })
                 .returning('driverId')
                 .executeTakeFirstOrThrow();
-            await fixture.db.insertInto('entry')
+            await fixture.db
+                .insertInto('entry')
                 .values({
                     carNumber: 7,
                     driverId,
@@ -414,12 +431,14 @@ describe('season round routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const { leagueId } = await fixture.db.insertInto('league')
+        const { leagueId } = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -434,7 +453,8 @@ describe('season round routes', () => {
             ])
             .execute();
 
-        const season = await fixture.db.insertInto('season')
+        const season = await fixture.db
+            .insertInto('season')
             .values({
                 leagueId,
                 name: '2026',
@@ -473,7 +493,8 @@ describe('season round routes', () => {
 
     describe('GET /api/seasons/:seasonId/rounds', () => {
         it('should list the rounds to a member ordered by number', async () => {
-            await fixture.db.insertInto('round')
+            await fixture.db
+                .insertInto('round')
                 .values([
                     {
                         ordinal: 2,
@@ -619,10 +640,7 @@ describe('season round routes', () => {
             expect(response.status).toBe(400);
             expect(body).toMatchObject({
                 error: 'Invalid request',
-                issues: [
-                    { path: ['startsAt'] },
-                    { path: ['track'] },
-                ],
+                issues: [{ path: ['startsAt'] }, { path: ['track'] }],
             });
         });
     });
@@ -641,12 +659,14 @@ describe('season entry routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const { leagueId } = await fixture.db.insertInto('league')
+        const { leagueId } = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -661,7 +681,8 @@ describe('season entry routes', () => {
             ])
             .execute();
 
-        const season = await fixture.db.insertInto('season')
+        const season = await fixture.db
+            .insertInto('season')
             .values({
                 leagueId,
                 name: '2026',
@@ -674,7 +695,8 @@ describe('season entry routes', () => {
         seasonId = season.seasonId;
         entriesPath = `/api/seasons/${seasonId}/entries`;
 
-        const [dee, max, ace] = await fixture.db.insertInto('driver')
+        const [dee, max, ace] = await fixture.db
+            .insertInto('driver')
             .values([
                 {
                     displayName: 'Dee Driver',
@@ -725,7 +747,8 @@ describe('season entry routes', () => {
 
     describe('GET /api/seasons/:seasonId/entries', () => {
         it('should list the entries to a member, withdrawn last, then by car number', async () => {
-            await fixture.db.insertInto('entry')
+            await fixture.db
+                .insertInto('entry')
                 .values([
                     {
                         carNumber: 3,
@@ -823,7 +846,7 @@ describe('season entry routes', () => {
             ]);
         });
 
-        it('should create a new driver on the season\'s platform and record both', async () => {
+        it("should create a new driver on the season's platform and record both", async () => {
             const response = await request({
                 body: { carNumber: 0, driver: { displayName: ' New Driver ', simId: ' sim-9 ' } },
                 email: 'owner@example.test',
@@ -845,7 +868,8 @@ describe('season entry routes', () => {
 
         describe('conflicts', () => {
             beforeEach(async () => {
-                await fixture.db.insertInto('entry')
+                await fixture.db
+                    .insertInto('entry')
                     .values({
                         carNumber: 7,
                         driverId: deeId,
@@ -878,7 +902,9 @@ describe('season entry routes', () => {
                 const body = await response.json();
 
                 expect(response.status).toBe(409);
-                expect(body).toStrictEqual({ error: 'That driver is already entered in this season' });
+                expect(body).toStrictEqual({
+                    error: 'That driver is already entered in this season',
+                });
             });
 
             it('should respond 409 to a new driver whose sim ID is taken', async () => {
@@ -909,7 +935,9 @@ describe('season entry routes', () => {
                 const body = await response.json();
 
                 expect(response.status).toBe(409);
-                expect(body).toStrictEqual({ error: 'That driver isn\'t on this season\'s platform' });
+                expect(body).toStrictEqual({
+                    error: "That driver isn't on this season's platform",
+                });
             });
         });
 

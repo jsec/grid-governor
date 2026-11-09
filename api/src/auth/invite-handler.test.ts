@@ -1,6 +1,6 @@
-import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import type { Resend } from 'resend';
 
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { emailConfig, failingEmails, recordEmails } from '../../test/emails.ts';
@@ -26,20 +26,24 @@ describe('invitation post-processing', () => {
     beforeEach(async () => {
         fixture = await createTestDatabase();
 
-        await fixture.db.insertInto('user').values({
-            email: 'owner@example.test',
-            id: 'user-1',
-            name: 'Owner',
-        })
+        await fixture.db
+            .insertInto('user')
+            .values({
+                email: 'owner@example.test',
+                id: 'user-1',
+                name: 'Owner',
+            })
             .execute();
 
-        await fixture.db.insertInto('organization').values({
-            banLengthRounds: 3,
-            id: 'org-1',
-            name: 'Club',
-            slug: 'club',
-            suspensionThresholdPoints: 12,
-        })
+        await fixture.db
+            .insertInto('organization')
+            .values({
+                banLengthRounds: 3,
+                id: 'org-1',
+                name: 'Club',
+                slug: 'club',
+                suspensionThresholdPoints: 12,
+            })
             .execute();
     });
 
@@ -138,13 +142,16 @@ describe('invitation post-processing', () => {
         expect(response.status).toBe(200);
         expect(body).toStrictEqual(invitation);
 
-        expect(sent).toStrictEqual([{
-            from: 'invites@example.test',
-            subject: 'Invitation to join Club',
-            text: 'Owner invited you to join Club on Grid Governor.'
-                + ' Accept the invitation: https://grid.example.test/invitations/invite%2F1',
-            to: 'member@example.test',
-        }]);
+        expect(sent).toStrictEqual([
+            {
+                from: 'invites@example.test',
+                subject: 'Invitation to join Club',
+                text:
+                    'Owner invited you to join Club on Grid Governor.' +
+                    ' Accept the invitation: https://grid.example.test/invitations/invite%2F1',
+                to: 'member@example.test',
+            },
+        ]);
     });
 
     it('should return 500 without emailing when the database query fails', async () => {

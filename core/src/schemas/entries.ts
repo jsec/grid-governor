@@ -4,17 +4,9 @@ import { displayNameSchema, driverSchema, simIdSchema } from './drivers.ts';
 
 const DATABASE_ID = /^[0-9]+$/;
 
-const carNumberSchema = z.number()
-    .int()
-    .min(0)
-    .max(999);
+const carNumberSchema = z.number().int().min(0).max(999);
 
-export const entryStatusSchema = z.enum([
-    'confirmed',
-    'declined',
-    'pending',
-    'withdrawn',
-]);
+export const entryStatusSchema = z.enum(['confirmed', 'declined', 'pending', 'withdrawn']);
 
 export type EntryStatus = z.infer<typeof entryStatusSchema>;
 

@@ -1,10 +1,7 @@
 import type { Kysely } from 'kysely';
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-    await db.schema
-        .alterTable('session')
-        .dropColumn('impersonated_by')
-        .execute();
+    await db.schema.alterTable('session').dropColumn('impersonated_by').execute();
 
     await db.schema
         .alterTable('user')
@@ -24,8 +21,5 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('ban_expires', 'timestamptz')
         .execute();
 
-    await db.schema
-        .alterTable('session')
-        .addColumn('impersonated_by', 'text')
-        .execute();
+    await db.schema.alterTable('session').addColumn('impersonated_by', 'text').execute();
 }

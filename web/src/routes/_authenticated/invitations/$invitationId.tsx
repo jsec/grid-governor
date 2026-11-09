@@ -13,7 +13,7 @@ function InvitationRoute() {
     const { user } = Route.useRouteContext();
     const returnTo = useLocation({ select: location => location.href });
     const invitationQuery = useQuery({
-        queryFn:  async () => authClient.organization.getInvitation({ query: { id: invitationId } }),
+        queryFn: async () => authClient.organization.getInvitation({ query: { id: invitationId } }),
         queryKey: ['invitation', user.id, invitationId],
         retry: false,
     });
@@ -30,7 +30,11 @@ function InvitationRoute() {
     });
 
     if (invitationQuery.isPending) {
-        return <main><p>Loading invitation…</p></main>;
+        return (
+            <main>
+                <p>Loading invitation…</p>
+            </main>
+        );
     }
 
     const invitation = invitationQuery.data?.data;

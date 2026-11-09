@@ -1,5 +1,5 @@
 import { driverSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -14,7 +14,8 @@ describe('driver routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const driver = await fixture.db.insertInto('driver')
+        const driver = await fixture.db
+            .insertInto('driver')
             .values([
                 {
                     displayName: 'Dee Driver',
@@ -35,7 +36,7 @@ describe('driver routes', () => {
         const testApp = createTestApp(fixture.db);
         app = testApp.app;
 
-        request = async (path) => {
+        request = async path => {
             const cookie = await signIn(testApp.auth, 'driver@example.test');
 
             return app.request(path, { headers: { cookie } });
@@ -63,7 +64,7 @@ describe('driver routes', () => {
         it.each([
             '/api/drivers?platform=acc&simId=sim-1',
             '/api/drivers?platform=iracing&simId=sim-3',
-        ])('should respond 404 to %s', async (path) => {
+        ])('should respond 404 to %s', async path => {
             const response = await request(path);
 
             expect(response.status).toBe(404);
@@ -76,10 +77,7 @@ describe('driver routes', () => {
             expect(response.status).toBe(400);
             expect(body).toMatchObject({
                 error: 'Invalid request',
-                issues: [
-                    { path: ['platform'] },
-                    { path: ['simId'] },
-                ],
+                issues: [{ path: ['platform'] }, { path: ['simId'] }],
             });
         });
 

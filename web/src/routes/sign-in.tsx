@@ -22,8 +22,7 @@ export function safeReturnTo(value: string): string {
 export const Route = createFileRoute('/sign-in')({
     component: SignInRoute,
     validateSearch: z.object({
-        returnTo: z.string().catch('/')
-            .transform(safeReturnTo),
+        returnTo: z.string().catch('/').transform(safeReturnTo),
     }),
 });
 

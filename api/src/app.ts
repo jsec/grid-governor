@@ -32,7 +32,7 @@ const constraintViolation = z.object({
 
 const CONSTRAINT_MESSAGES = new Map([
     ['driver_platform_sim_id_key', 'A driver with that sim ID already exists on this platform'],
-    ['entry_driver_id_platform_fkey', 'That driver isn\'t on this season\'s platform'],
+    ['entry_driver_id_platform_fkey', "That driver isn't on this season's platform"],
     ['entry_season_id_car_number_idx', 'That car number is taken in this season'],
     ['entry_season_id_driver_id_key', 'That driver is already entered in this season'],
     ['result_entry_id_season_id_fkey', 'That entry has results'],
@@ -56,7 +56,8 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
         emails,
     });
 
-    app.use('/api/*',
+    app.use(
+        '/api/*',
         requestId(),
         requestLogger(logger),
         except(
@@ -67,7 +68,7 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
     );
 
     app.get('/api/health', ctx => ctx.json({ status: 'ok' }));
-    app.on(['GET', 'POST'], '/api/auth/*',  async ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
+    app.on(['GET', 'POST'], '/api/auth/*', async ctx => inviteHandler(ctx.req.raw, ctx.var.logger));
 
     app.route('/api/drivers', driverRouter(db));
     app.route('/api/entries', entryRouter(db));
@@ -81,9 +82,12 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
 
     app.onError((error, ctx) => {
         if (error instanceof HTTPException) {
-            return ctx.json({
-                error: error.message || STATUS_CODES[error.status],
-            }, error.status);
+            return ctx.json(
+                {
+                    error: error.message || STATUS_CODES[error.status],
+                },
+                error.status,
+            );
         }
 
         const violation = constraintViolation.safeParse(error);

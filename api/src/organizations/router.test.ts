@@ -1,5 +1,5 @@
 import { leagueListSchema, leagueSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -47,34 +47,36 @@ describe('organization routes', () => {
     describe('POST /api/organizations/:organizationId/leagues', () => {
         const path = '/api/organizations/grid-club/leagues';
 
-        it.each([
-            'owner',
-            'admin',
-        ])('should let an %s create a league and record it', async (role) => {
-            const response = await request({
-                body: { name: 'Sunday Cup' },
-                email: `${role}@example.test`,
-                method: 'POST',
-                path,
-            });
-            const body = await response.json();
+        it.each(['owner', 'admin'])(
+            'should let an %s create a league and record it',
+            async role => {
+                const response = await request({
+                    body: { name: 'Sunday Cup' },
+                    email: `${role}@example.test`,
+                    method: 'POST',
+                    path,
+                });
+                const body = await response.json();
 
-            const entries = await auditEntries();
+                const entries = await auditEntries();
 
-            expect(response.status).toBe(201);
-            expect(leagueSchema.parse(body)).toMatchObject({
-                banLengthRounds: null,
-                name: 'Sunday Cup',
-                organizationId: 'grid-club',
-                rulingSlaHours: 24,
-            });
-            expect(entries).toStrictEqual([{
-                action: 'create',
-                actorRole: role,
-                actorUserId: role,
-                targetType: 'league',
-            }]);
-        });
+                expect(response.status).toBe(201);
+                expect(leagueSchema.parse(body)).toMatchObject({
+                    banLengthRounds: null,
+                    name: 'Sunday Cup',
+                    organizationId: 'grid-club',
+                    rulingSlaHours: 24,
+                });
+                expect(entries).toStrictEqual([
+                    {
+                        action: 'create',
+                        actorRole: role,
+                        actorUserId: role,
+                        targetType: 'league',
+                    },
+                ]);
+            },
+        );
 
         it('should respond 403 to a member and record nothing', async () => {
             const response = await request({
@@ -116,10 +118,7 @@ describe('organization routes', () => {
             expect(response.status).toBe(400);
             expect(body).toMatchObject({
                 error: 'Invalid request',
-                issues: [
-                    { path: ['name'] },
-                    { path: ['rulingSlaHours'] },
-                ],
+                issues: [{ path: ['name'] }, { path: ['rulingSlaHours'] }],
             });
         });
 
@@ -147,7 +146,7 @@ describe('organization routes', () => {
     describe('GET /api/organizations/:organizationId/leagues', () => {
         const path = '/api/organizations/grid-club/leagues';
 
-        it('should list the organization\'s leagues for a member', async () => {
+        it("should list the organization's leagues for a member", async () => {
             await request({
                 body: { name: 'Sunday Cup' },
                 email: 'owner@example.test',

@@ -1,7 +1,11 @@
 import type { SubmitEvent } from 'react';
 import type { z } from 'zod';
 
-import { errorBodySchema, grantLeagueRoleSchema,type leagueRoleSchema } from '@grid-governor/core/schemas';
+import {
+    errorBodySchema,
+    grantLeagueRoleSchema,
+    type leagueRoleSchema,
+} from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -20,11 +24,7 @@ import { HTTPError } from 'ky';
 import { authClient } from '../../../auth-client';
 import { AnchorLink } from '../../../components/anchor-link';
 import { api } from '../../../lib/api';
-import {
-    leagueMembershipListQuery,
-    leagueQuery,
-    leagueRolesQuery,
-} from '../../../queries/leagues';
+import { leagueMembershipListQuery, leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { memberListQuery } from '../../../queries/organizations';
 
 const roleLabels = {
@@ -49,9 +49,13 @@ export const Route = createFileRoute('/_authenticated/leagues/$leagueId_/staff')
 function LeagueStaffRoute() {
     const { leagueId } = Route.useParams();
     const { data: league } = useSuspenseQuery(leagueQuery(leagueId));
-    const { data: { memberships } } = useSuspenseQuery(leagueMembershipListQuery(leagueId));
+    const {
+        data: { memberships },
+    } = useSuspenseQuery(leagueMembershipListQuery(leagueId));
     const { data: members } = useSuspenseQuery(memberListQuery(league.organizationId));
-    const { data: { organizationRole: role } } = useSuspenseQuery(leagueRolesQuery(leagueId));
+    const {
+        data: { organizationRole: role },
+    } = useSuspenseQuery(leagueRolesQuery(leagueId));
     const queryClient = useQueryClient();
 
     const hasGrantPermission = authClient.organization.checkRolePermission({
@@ -65,17 +69,19 @@ function LeagueStaffRoute() {
 
     const names = new Map(members.map(member => [member.userId, member.user.name]));
     const candidates = members.filter(member => member.role === 'member');
-    const refreshStaff =  async () => queryClient.invalidateQueries({
-        queryKey: leagueMembershipListQuery(leagueId).queryKey,
-    });
+    const refreshStaff = async () =>
+        queryClient.invalidateQueries({
+            queryKey: leagueMembershipListQuery(leagueId).queryKey,
+        });
 
     const grant = useMutation({
-        mutationFn:  async (body: z.infer<typeof grantLeagueRoleSchema>) =>
+        mutationFn: async (body: z.infer<typeof grantLeagueRoleSchema>) =>
             api.post(`leagues/${leagueId}/memberships`, { json: body }),
         onSuccess: refreshStaff,
     });
     const revoke = useMutation({
-        mutationFn:  async (membershipId: string) => api.delete(`league-memberships/${membershipId}`),
+        mutationFn: async (membershipId: string) =>
+            api.delete(`league-memberships/${membershipId}`),
         onSuccess: refreshStaff,
     });
 
@@ -85,7 +91,7 @@ function LeagueStaffRoute() {
     const isDuplicate = grant.error instanceof HTTPError && grant.error.response.status === 409;
     const grantMessage = isDuplicate
         ? 'That member already has that role.'
-        : grantError.data?.error ?? grant.error?.message;
+        : (grantError.data?.error ?? grant.error?.message);
 
     const submitGrant = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -97,7 +103,9 @@ function LeagueStaffRoute() {
     return (
         <Container py="xl">
             <Stack>
-                <AnchorLink params={{ leagueId }} to="/leagues/$leagueId">{league.name}</AnchorLink>
+                <AnchorLink params={{ leagueId }} to="/leagues/$leagueId">
+                    {league.name}
+                </AnchorLink>
                 <Title order={1}>Staff</Title>
                 {memberships.length === 0 && <Text>No one has a league role yet.</Text>}
                 {memberships.length > 0 && (
@@ -109,7 +117,7 @@ function LeagueStaffRoute() {
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
-                            {memberships.map((membership) => {
+                            {memberships.map(membership => {
                                 const name = names.get(membership.userId);
                                 const roleLabel = roleLabels[membership.role];
 
@@ -137,7 +145,9 @@ function LeagueStaffRoute() {
                     </Table>
                 )}
                 {revoke.error && (
-                    <Alert color="red" role="alert">The role couldn&apos;t be revoked.</Alert>
+                    <Alert color="red" role="alert">
+                        The role couldn&apos;t be revoked.
+                    </Alert>
                 )}
                 {hasGrantPermission && candidates.length === 0 && (
                     <Text>There are no members to give a league role to.</Text>
@@ -163,10 +173,14 @@ function LeagueStaffRoute() {
                                     label="Role"
                                     name="role"
                                 />
-                                <Button loading={grant.isPending} type="submit">Grant role</Button>
+                                <Button loading={grant.isPending} type="submit">
+                                    Grant role
+                                </Button>
                             </Group>
                             {grant.error && (
-                                <Alert color="red" role="alert">{grantMessage}</Alert>
+                                <Alert color="red" role="alert">
+                                    {grantMessage}
+                                </Alert>
                             )}
                         </Stack>
                     </form>

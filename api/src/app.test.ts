@@ -1,4 +1,4 @@
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn, testPassword } from '../test/helpers.ts';

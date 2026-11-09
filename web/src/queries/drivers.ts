@@ -1,5 +1,4 @@
-import { driverSchema,type Platform } from '@grid-governor/core/schemas';
-
+import { driverSchema, type Platform } from '@grid-governor/core/schemas';
 import { queryOptions } from '@tanstack/react-query';
 import { isNotFound } from '@tanstack/react-router';
 
@@ -9,7 +8,8 @@ export function driverLookupQuery(platform: Platform, simId: string) {
     return queryOptions({
         queryFn: async () => {
             try {
-                return await api.get('drivers', { searchParams: { platform, simId } })
+                return await api
+                    .get('drivers', { searchParams: { platform, simId } })
                     .json(driverSchema);
             } catch (error) {
                 if (isNotFound(error)) {

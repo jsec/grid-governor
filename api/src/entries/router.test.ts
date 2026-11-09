@@ -1,5 +1,5 @@
 import { entrySchema } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -48,12 +48,14 @@ describe('entry routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const { leagueId } = await fixture.db.insertInto('league')
+        const { leagueId } = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -68,7 +70,8 @@ describe('entry routes', () => {
             ])
             .execute();
 
-        const season = await fixture.db.insertInto('season')
+        const season = await fixture.db
+            .insertInto('season')
             .values({
                 leagueId,
                 name: '2026',
@@ -80,7 +83,8 @@ describe('entry routes', () => {
 
         seasonId = season.seasonId;
 
-        const [dee, max] = await fixture.db.insertInto('driver')
+        const [dee, max] = await fixture.db
+            .insertInto('driver')
             .values([
                 {
                     displayName: 'Dee Driver',
@@ -98,7 +102,8 @@ describe('entry routes', () => {
 
         deeId = dee.driverId;
 
-        const [deeEntry, maxEntry] = await fixture.db.insertInto('entry')
+        const [deeEntry, maxEntry] = await fixture.db
+            .insertInto('entry')
             .values([
                 {
                     carNumber: 1,
@@ -146,7 +151,8 @@ describe('entry routes', () => {
     }
 
     async function withdrawMax() {
-        await fixture.db.updateTable('entry')
+        await fixture.db
+            .updateTable('entry')
             .set({ status: 'withdrawn' })
             .where('carNumber', '=', 2)
             .execute();
@@ -320,7 +326,8 @@ describe('entry routes', () => {
         it('should respond 409 when the number was taken after withdrawing', async () => {
             await withdrawMax();
 
-            await fixture.db.updateTable('entry')
+            await fixture.db
+                .updateTable('entry')
                 .set({ carNumber: 2 })
                 .where('carNumber', '=', 1)
                 .execute();
@@ -371,7 +378,8 @@ describe('entry routes', () => {
         });
 
         it('should respond 409 for a driver who has claimed their profile', async () => {
-            await fixture.db.updateTable('driver')
+            await fixture.db
+                .updateTable('driver')
                 .set({ userId: 'driver' })
                 .where('driverId', '=', deeId)
                 .execute();
@@ -389,7 +397,8 @@ describe('entry routes', () => {
         });
 
         it('should respond 409 for a driver entered in another organization', async () => {
-            await fixture.db.insertInto('organization')
+            await fixture.db
+                .insertInto('organization')
                 .values({
                     banLengthRounds: 3,
                     id: 'other-club',
@@ -399,12 +408,14 @@ describe('entry routes', () => {
                 })
                 .execute();
 
-            const { leagueId } = await fixture.db.insertInto('league')
+            const { leagueId } = await fixture.db
+                .insertInto('league')
                 .values({ name: 'Other Cup', organizationId: 'other-club' })
                 .returning('leagueId')
                 .executeTakeFirstOrThrow();
 
-            const otherSeason = await fixture.db.insertInto('season')
+            const otherSeason = await fixture.db
+                .insertInto('season')
                 .values({
                     leagueId,
                     name: '2026',
@@ -414,7 +425,8 @@ describe('entry routes', () => {
                 .returning('seasonId')
                 .executeTakeFirstOrThrow();
 
-            await fixture.db.insertInto('entry')
+            await fixture.db
+                .insertInto('entry')
                 .values({
                     carNumber: 1,
                     driverId: deeId,
@@ -455,9 +467,7 @@ describe('entry routes', () => {
                 path: deeEntryPath,
             });
 
-            const remaining = await fixture.db.selectFrom('entry')
-                .select('carNumber')
-                .execute();
+            const remaining = await fixture.db.selectFrom('entry').select('carNumber').execute();
             const entries = await auditEntries();
 
             expect(response.status).toBe(204);
@@ -489,7 +499,8 @@ describe('entry routes', () => {
         });
 
         it('should respond 409 for an entry with results', async () => {
-            const { roundId } = await fixture.db.insertInto('round')
+            const { roundId } = await fixture.db
+                .insertInto('round')
                 .values({
                     ordinal: 1,
                     seasonId,
@@ -498,12 +509,14 @@ describe('entry routes', () => {
                 .returning('roundId')
                 .executeTakeFirstOrThrow();
 
-            const { entryId } = await fixture.db.selectFrom('entry')
+            const { entryId } = await fixture.db
+                .selectFrom('entry')
                 .select('entryId')
                 .where('carNumber', '=', 1)
                 .executeTakeFirstOrThrow();
 
-            await fixture.db.insertInto('result')
+            await fixture.db
+                .insertInto('result')
                 .values({
                     entryId,
                     roundId,
@@ -524,7 +537,7 @@ describe('entry routes', () => {
     });
 
     describe('access', () => {
-        it.each(routes)('should respond 403 to a steward on $method $suffix', async (route) => {
+        it.each(routes)('should respond 403 to a steward on $method $suffix', async route => {
             const response = await request({
                 body: route.body,
                 email: 'driver@example.test',
@@ -538,7 +551,7 @@ describe('entry routes', () => {
             expect(entries).toStrictEqual([]);
         });
 
-        it.each(routes)('should respond 404 to a non-member on $method $suffix', async (route) => {
+        it.each(routes)('should respond 404 to a non-member on $method $suffix', async route => {
             const response = await request({
                 body: route.body,
                 email: 'global-admin@example.test',

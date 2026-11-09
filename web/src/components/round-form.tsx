@@ -1,6 +1,6 @@
-import { errorBodySchema,type roundInputSchema } from '@grid-governor/core/schemas';
 import type { SubmitEvent } from 'react';
 
+import { errorBodySchema, type roundInputSchema } from '@grid-governor/core/schemas';
 import { Alert, Button, Stack, TextInput } from '@mantine/core';
 import { HTTPError } from 'ky';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 const DATETIME_LOCAL_LENGTH = 16;
 
 const roundFormSchema = z.object({
-    startsAt: z.string().transform((value) => {
+    startsAt: z.string().transform(value => {
         if (value === '') {
             return null;
         }
@@ -68,9 +68,13 @@ export function RoundForm({ error, isPending, onSubmit, round, submitLabel }: Ro
                     type="datetime-local"
                 />
                 {error && issues.length === 0 && (
-                    <Alert color="red" role="alert">{errorBody.data?.error ?? error.message}</Alert>
+                    <Alert color="red" role="alert">
+                        {errorBody.data?.error ?? error.message}
+                    </Alert>
                 )}
-                <Button loading={isPending} type="submit">{submitLabel}</Button>
+                <Button loading={isPending} type="submit">
+                    {submitLabel}
+                </Button>
             </Stack>
         </form>
     );
@@ -80,6 +84,5 @@ function toDateTimeLocalValue(startsAt: string) {
     const date = new Date(startsAt);
     const offset = date.getTimezoneOffset() * MILLISECONDS_PER_MINUTE;
 
-    return new Date(date.getTime() - offset).toISOString()
-        .slice(0, DATETIME_LOCAL_LENGTH);
+    return new Date(date.getTime() - offset).toISOString().slice(0, DATETIME_LOCAL_LENGTH);
 }

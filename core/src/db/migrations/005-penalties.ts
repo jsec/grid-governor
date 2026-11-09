@@ -1,5 +1,4 @@
-import { type Kysely,sql } from 'kysely';
-
+import { type Kysely, sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>): Promise<void> {
     await db.schema.dropTable('attachment').execute();
@@ -24,9 +23,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('reporter_statement', 'text')
         .addColumn('accused_statement', 'text')
         .addColumn('accused_responded_at', 'timestamptz')
-        .addColumn('filed_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('filed_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('ruled_at', 'timestamptz')
         .addColumn('appeal_closes_at', 'timestamptz')
         .addCheckConstraint('incident_lap_check', sql`lap >= 1`)
@@ -52,12 +49,9 @@ export async function up(db: Kysely<unknown>): Promise<void> {
             'entry',
             ['entry_id', 'season_id'],
         )
-        .addForeignKeyConstraint(
-            'incident_offense_id_fkey',
-            ['offense_id'],
-            'offense',
-            ['offense_id'],
-        )
+        .addForeignKeyConstraint('incident_offense_id_fkey', ['offense_id'], 'offense', [
+            'offense_id',
+        ])
         .addForeignKeyConstraint(
             'incident_reported_by_entry_id_season_id_fkey',
             ['reported_by_entry_id', 'season_id'],
@@ -79,21 +73,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('origin', 'text', column => column.notNull())
         .addColumn('fault', 'text', column => column.notNull())
         .addColumn('penalty_id', 'bigint', column => column.notNull())
-        .addColumn('penalty_points', 'integer', column =>
-            column.notNull().defaultTo(0),
-        )
-        .addColumn('time_penalty_seconds', 'integer', column =>
-            column.notNull().defaultTo(0),
-        )
+        .addColumn('penalty_points', 'integer', column => column.notNull().defaultTo(0))
+        .addColumn('time_penalty_seconds', 'integer', column => column.notNull().defaultTo(0))
         .addColumn('ban_rounds', 'integer', column => column.notNull().defaultTo(0))
-        .addColumn('voids_result', 'boolean', column =>
-            column.notNull().defaultTo(false),
-        )
+        .addColumn('voids_result', 'boolean', column => column.notNull().defaultTo(false))
         .addColumn('reasoning', 'text', column => column.notNull())
         .addColumn('author_user_id', 'text', column => column.notNull())
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('results_applied_at', 'timestamptz')
         .addColumn('results_rejected_at', 'timestamptz')
         .addPrimaryKeyConstraint('ruling_pkey', ['incident_id', 'revision'])
@@ -110,10 +96,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addCheckConstraint('ruling_reasoning_check', sql`length(btrim(reasoning)) >= 12`)
         .addCheckConstraint('ruling_revision_check', sql`revision >= 1`)
         .addCheckConstraint('ruling_time_penalty_seconds_check', sql`time_penalty_seconds >= 0`)
-        .addCheckConstraint(
-            'ruling_original_is_first',
-            sql`(origin = 'original') = (revision = 1)`,
-        )
+        .addCheckConstraint('ruling_original_is_first', sql`(origin = 'original') = (revision = 1)`)
         .addCheckConstraint(
             'ruling_results_decided_once',
             sql`num_nonnulls(results_applied_at, results_rejected_at) <= 1`,
@@ -132,28 +115,21 @@ export async function up(db: Kysely<unknown>): Promise<void> {
             ['incident_id'],
             constraint => constraint.onDelete('restrict'),
         )
-        .addForeignKeyConstraint(
-            'ruling_penalty_id_fkey',
-            ['penalty_id'],
-            'penalty',
-            ['penalty_id'],
-        )
+        .addForeignKeyConstraint('ruling_penalty_id_fkey', ['penalty_id'], 'penalty', [
+            'penalty_id',
+        ])
         .execute();
 
     await db.schema
         .createTable('appeal')
-        .addColumn('appeal_id', 'bigint', column =>
-            column.generatedAlwaysAsIdentity().primaryKey(),
-        )
+        .addColumn('appeal_id', 'bigint', column => column.generatedAlwaysAsIdentity().primaryKey())
         .addColumn('incident_id', 'bigint', column => column.notNull())
         .addColumn('season_id', 'bigint', column => column.notNull())
         .addColumn('filed_by_entry_id', 'bigint', column => column.notNull())
         .addColumn('grounds', 'text', column => column.notNull())
         .addColumn('statement', 'text', column => column.notNull())
         .addColumn('acknowledged_at', 'timestamptz', column => column.notNull())
-        .addColumn('filed_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('filed_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('decision_due_at', 'timestamptz', column => column.notNull())
         .addColumn('assigned_to', 'text')
         .addColumn('outcome', 'text')
@@ -161,10 +137,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('decision_reasoning', 'text')
         .addColumn('decided_by', 'text')
         .addColumn('decided_at', 'timestamptz')
-        .addUniqueConstraint('appeal_appeal_id_incident_id_key', [
-            'appeal_id',
-            'incident_id',
-        ])
+        .addUniqueConstraint('appeal_appeal_id_incident_id_key', ['appeal_id', 'incident_id'])
         .addUniqueConstraint('appeal_incident_id_key', ['incident_id'])
         .addCheckConstraint(
             'appeal_decision_reasoning_check',
@@ -229,9 +202,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('season_id', 'bigint', column => column.notNull())
         .addColumn('incident_id', 'bigint', column => column.notNull())
         .addColumn('source_revision', 'integer', column => column.notNull())
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addPrimaryKeyConstraint('race_ban_pkey', ['round_id', 'entry_id'])
         .addForeignKeyConstraint(
             'race_ban_entry_id_season_id_fkey',
@@ -266,9 +237,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('original_name', 'text')
         .addColumn('byte_size', 'bigint')
         .addColumn('submitted_by', 'text', column => column.notNull())
-        .addColumn('submitted_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('submitted_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addCheckConstraint('attachment_byte_size_check', sql`byte_size > 0`)
         .addCheckConstraint(
             'attachment_kind_check',

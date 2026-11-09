@@ -11,10 +11,10 @@ import { deleteLastRound, updateRound } from './service.ts';
 export const roundRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.put('/:roundId{[0-9]+}', validateBody(roundInputSchema), async (ctx) => {
+    router.put('/:roundId{[0-9]+}', validateBody(roundInputSchema), async ctx => {
         const roundId = ctx.req.param('roundId');
 
-        const round = await db.transaction().execute(async (tx) => {
+        const round = await db.transaction().execute(async tx => {
             const leagueId = await lockRound(tx, roundId);
 
             const actor = await requireLeaguePermission({
@@ -34,10 +34,10 @@ export const roundRouter = (db: Kysely<DB>) => {
         return ctx.json(round);
     });
 
-    router.delete('/:roundId{[0-9]+}', async (ctx) => {
+    router.delete('/:roundId{[0-9]+}', async ctx => {
         const roundId = ctx.req.param('roundId');
 
-        await db.transaction().execute(async (tx) => {
+        await db.transaction().execute(async tx => {
             const leagueId = await lockRound(tx, roundId);
 
             const actor = await requireLeaguePermission({

@@ -8,10 +8,10 @@ import { revokeLeagueRole } from './service.ts';
 export const leagueMembershipRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.delete('/:membershipId{[0-9]+}', async (ctx) => {
+    router.delete('/:membershipId{[0-9]+}', async ctx => {
         const membershipId = ctx.req.param('membershipId');
 
-        await db.transaction().execute(async (tx) => {
+        await db.transaction().execute(async tx => {
             const membership = await lockMembership(tx, membershipId);
 
             const actor = await requirePermission({

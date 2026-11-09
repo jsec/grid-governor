@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-export const leagueRoleSchema = z.enum([
-    'appeals',
-    'manager',
-    'steward',
-]);
+export const leagueRoleSchema = z.enum(['appeals', 'manager', 'steward']);
 
 export const leagueMembershipSchema = z.object({
     grantedAt: z.iso.datetime(),
@@ -24,9 +20,5 @@ export const grantLeagueRoleSchema = z.object({
 
 export const leagueRolesSchema = z.object({
     leagueRoles: z.array(leagueRoleSchema),
-    organizationRole: z.enum([
-        'admin',
-        'member',
-        'owner',
-    ]),
+    organizationRole: z.enum(['admin', 'member', 'owner']),
 });

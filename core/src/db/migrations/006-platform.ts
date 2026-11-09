@@ -1,5 +1,4 @@
-import { type Kysely,sql } from 'kysely';
-
+import { type Kysely, sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>): Promise<void> {
     await db.schema.dropTable('audit_entry').execute();
@@ -16,11 +15,11 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('type_code', 'text', column => column.notNull())
         .addColumn('target_type', 'text', column => column.notNull())
         .addColumn('target_id', 'bigint', column => column.notNull())
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('read_at', 'timestamptz')
-        .addCheckConstraint('notification_type_code_check', sql`
+        .addCheckConstraint(
+            'notification_type_code_check',
+            sql`
           type_code in (
             'incident.needs_ruling',
             'incident.response_due',
@@ -31,7 +30,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
             'result.change_pending',
             'entry.approved'
           )
-        `)
+        `,
+        )
         .addForeignKeyConstraint(
             'notification_recipient_user_id_fkey',
             ['recipient_user_id'],
@@ -46,9 +46,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('audit_entry_id', 'bigint', column =>
             column.generatedAlwaysAsIdentity().primaryKey(),
         )
-        .addColumn('occurred_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('occurred_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('actor_user_id', 'text', column => column.notNull())
         .addColumn('actor_role', 'text', column => column.notNull())
         .addColumn('action', 'text', column => column.notNull())
@@ -56,9 +54,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('target_id', 'bigint', column => column.notNull())
         .addColumn('organization_id', 'text')
         .addColumn('league_id', 'bigint')
-        .addColumn('changes', 'jsonb', column =>
-            column.notNull().defaultTo(sql`'[]'::jsonb`),
-        )
+        .addColumn('changes', 'jsonb', column => column.notNull().defaultTo(sql`'[]'::jsonb`))
         .addCheckConstraint('audit_entry_changes_check', sql`jsonb_typeof(changes) = 'array'`)
         .addCheckConstraint(
             'audit_entry_league_scope_names_org',
@@ -86,23 +82,27 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         )
         .execute();
 
-    await db.schema.createIndex('notification_recipient_user_id_idx')
+    await db.schema
+        .createIndex('notification_recipient_user_id_idx')
         .on('notification')
         .column('recipient_user_id')
         .where(sql.ref('read_at'), 'is', null)
         .execute();
 
-    await db.schema.createIndex('audit_entry_actor_user_id_occurred_at_idx')
+    await db.schema
+        .createIndex('audit_entry_actor_user_id_occurred_at_idx')
         .on('audit_entry')
         .columns(['actor_user_id', 'occurred_at desc'])
         .execute();
 
-    await db.schema.createIndex('audit_entry_league_id_occurred_at_idx')
+    await db.schema
+        .createIndex('audit_entry_league_id_occurred_at_idx')
         .on('audit_entry')
         .columns(['league_id', 'occurred_at desc'])
         .execute();
 
-    await db.schema.createIndex('audit_entry_occurred_at_idx')
+    await db.schema
+        .createIndex('audit_entry_occurred_at_idx')
         .on('audit_entry')
         .column('occurred_at desc')
         .execute();

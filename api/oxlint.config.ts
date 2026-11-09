@@ -13,7 +13,7 @@ export default defineConfig({
         },
     ],
     rules: {
-        curly: ['error', 'all'],
+        'curly': ['error', 'all'],
         'import/consistent-type-specifier-style': 'off',
         'import/no-duplicates': ['error', { preferInline: true }],
         'typescript/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],

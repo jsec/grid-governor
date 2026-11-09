@@ -1,5 +1,5 @@
 import { roundSchema } from '@grid-governor/core/schemas';
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -26,12 +26,14 @@ describe('round routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const { leagueId } = await fixture.db.insertInto('league')
+        const { leagueId } = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
-        await fixture.db.insertInto('leagueMembership')
+        await fixture.db
+            .insertInto('leagueMembership')
             .values([
                 {
                     leagueId,
@@ -46,7 +48,8 @@ describe('round routes', () => {
             ])
             .execute();
 
-        const season = await fixture.db.insertInto('season')
+        const season = await fixture.db
+            .insertInto('season')
             .values({
                 leagueId,
                 name: '2026',
@@ -84,7 +87,8 @@ describe('round routes', () => {
     }
 
     async function insertRound(ordinal: number, track: string) {
-        const { roundId } = await fixture.db.insertInto('round')
+        const { roundId } = await fixture.db
+            .insertInto('round')
             .values({
                 ordinal,
                 seasonId,
@@ -97,7 +101,8 @@ describe('round routes', () => {
     }
 
     async function insertEntry() {
-        const { driverId } = await fixture.db.insertInto('driver')
+        const { driverId } = await fixture.db
+            .insertInto('driver')
             .values({
                 displayName: 'Dee Driver',
                 platform: 'iracing',
@@ -106,7 +111,8 @@ describe('round routes', () => {
             .returning('driverId')
             .executeTakeFirstOrThrow();
 
-        const { entryId } = await fixture.db.insertInto('entry')
+        const { entryId } = await fixture.db
+            .insertInto('entry')
             .values({
                 carNumber: 7,
                 driverId,
@@ -120,7 +126,8 @@ describe('round routes', () => {
     }
 
     async function insertIncident(roundId: string, entryId: string) {
-        const { offenseId } = await fixture.db.insertInto('offense')
+        const { offenseId } = await fixture.db
+            .insertInto('offense')
             .values({
                 code: 'causing-collision',
                 description: 'Caused a collision',
@@ -131,7 +138,8 @@ describe('round routes', () => {
             .returning('offenseId')
             .executeTakeFirstOrThrow();
 
-        const { incidentId } = await fixture.db.insertInto('incident')
+        const { incidentId } = await fixture.db
+            .insertInto('incident')
             .values({
                 accusedEntryId: entryId,
                 offenseId,
@@ -166,29 +174,32 @@ describe('round routes', () => {
                 startsAt: '2026-11-08T04:00:00.000Z',
                 track: 'Monza',
             });
-            expect(changes).toStrictEqual([{
-                action: 'update',
-                actorRole: 'manager',
-                changes: [
-                    {
-                        field: 'startsAt',
-                        from: null,
-                        to: '2026-11-08T04:00:00.000Z',
-                    },
-                    {
-                        field: 'track',
-                        from: 'Spa',
-                        to: 'Monza',
-                    },
-                ],
-                targetType: 'round',
-            }]);
+            expect(changes).toStrictEqual([
+                {
+                    action: 'update',
+                    actorRole: 'manager',
+                    changes: [
+                        {
+                            field: 'startsAt',
+                            from: null,
+                            to: '2026-11-08T04:00:00.000Z',
+                        },
+                        {
+                            field: 'track',
+                            from: 'Spa',
+                            to: 'Monza',
+                        },
+                    ],
+                    targetType: 'round',
+                },
+            ]);
         });
 
         it('should record nothing for the same start time in another offset', async () => {
             const roundId = await insertRound(1, 'Spa');
             const path = `/api/rounds/${roundId}`;
-            await fixture.db.updateTable('round')
+            await fixture.db
+                .updateTable('round')
                 .set({ startsAt: '2026-11-08T04:00:00Z' })
                 .execute();
 
@@ -211,7 +222,8 @@ describe('round routes', () => {
             const roundId = await insertRound(1, 'Spa');
             const path = `/api/rounds/${roundId}`;
             const entryId = await insertEntry();
-            await fixture.db.insertInto('result')
+            await fixture.db
+                .insertInto('result')
                 .values({
                     entryId,
                     roundId,
@@ -288,28 +300,30 @@ describe('round routes', () => {
             const changes = await auditChanges();
 
             expect(response.status).toBe(204);
-            expect(changes).toStrictEqual([{
-                action: 'delete',
-                actorRole: 'manager',
-                changes: [
-                    {
-                        field: 'ordinal',
-                        from: 2,
-                        to: null,
-                    },
-                    {
-                        field: 'startsAt',
-                        from: null,
-                        to: null,
-                    },
-                    {
-                        field: 'track',
-                        from: 'Monza',
-                        to: null,
-                    },
-                ],
-                targetType: 'round',
-            }]);
+            expect(changes).toStrictEqual([
+                {
+                    action: 'delete',
+                    actorRole: 'manager',
+                    changes: [
+                        {
+                            field: 'ordinal',
+                            from: 2,
+                            to: null,
+                        },
+                        {
+                            field: 'startsAt',
+                            from: null,
+                            to: null,
+                        },
+                        {
+                            field: 'track',
+                            from: 'Monza',
+                            to: null,
+                        },
+                    ],
+                    targetType: 'round',
+                },
+            ]);
 
             const created = await request({
                 body: roundBody,
@@ -341,7 +355,8 @@ describe('round routes', () => {
         it('should respond 409 to a round with a result', async () => {
             const roundId = await insertRound(1, 'Spa');
             const entryId = await insertEntry();
-            await fixture.db.insertInto('result')
+            await fixture.db
+                .insertInto('result')
                 .values({
                     entryId,
                     roundId,
@@ -381,7 +396,8 @@ describe('round routes', () => {
             const entryId = await insertEntry();
             const incidentId = await insertIncident(incidentRoundId, entryId);
 
-            const { penaltyId } = await fixture.db.insertInto('penalty')
+            const { penaltyId } = await fixture.db
+                .insertInto('penalty')
                 .values({
                     code: 'race-ban',
                     label: 'Race ban',
@@ -390,7 +406,8 @@ describe('round routes', () => {
                 .returning('penaltyId')
                 .executeTakeFirstOrThrow();
 
-            await fixture.db.insertInto('ruling')
+            await fixture.db
+                .insertInto('ruling')
                 .values({
                     authorUserId: 'owner',
                     banRounds: 1,
@@ -403,7 +420,8 @@ describe('round routes', () => {
                 })
                 .execute();
 
-            await fixture.db.insertInto('raceBan')
+            await fixture.db
+                .insertInto('raceBan')
                 .values({
                     entryId,
                     incidentId,

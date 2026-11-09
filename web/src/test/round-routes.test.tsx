@@ -49,8 +49,10 @@ describe('round routes', () => {
                 expect(spaLink).toHaveAttribute('href', '/seasons/7/rounds/3');
                 expect(screen.getByText('Round 1')).toBeInTheDocument();
                 expect(screen.getByText(/Nov 8, 2026|8 Nov 2026/)).toBeInTheDocument();
-                expect(screen.getByRole('link', { name: 'Monza' }))
-                    .toHaveAttribute('href', '/seasons/7/rounds/4');
+                expect(screen.getByRole('link', { name: 'Monza' })).toHaveAttribute(
+                    'href',
+                    '/seasons/7/rounds/4',
+                );
                 expect(screen.getByText('Date to be confirmed')).toBeInTheDocument();
             });
 
@@ -80,12 +82,14 @@ describe('round routes', () => {
                 mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
                 mockRounds([]);
                 let created: unknown;
-                server.use(http.post('*/api/seasons/7/rounds', async ({ request }) => {
-                    created = await request.json();
-                    mockRounds([roundFixture({ startsAt: '2026-11-08T14:00:00.000Z' })]);
+                server.use(
+                    http.post('*/api/seasons/7/rounds', async ({ request }) => {
+                        created = await request.json();
+                        mockRounds([roundFixture({ startsAt: '2026-11-08T14:00:00.000Z' })]);
 
-                    return HttpResponse.json(roundFixture(), { status: 201 });
-                }));
+                        return HttpResponse.json(roundFixture(), { status: 201 });
+                    }),
+                );
                 renderRoute(seasonPath);
 
                 const track = await screen.findByLabelText(/^Track/);
@@ -115,7 +119,10 @@ describe('round routes', () => {
             const heading = await screen.findByRole('heading', { name: 'Round 2: Monza' });
 
             expect(heading).toBeInTheDocument();
-            expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/seasons/7');
+            expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute(
+                'href',
+                '/seasons/7',
+            );
             expect(screen.getByText('Date to be confirmed')).toBeInTheDocument();
             expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
             expect(screen.queryByRole('button', { name: 'Delete round' })).not.toBeInTheDocument();
@@ -125,12 +132,14 @@ describe('round routes', () => {
             mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
             mockRounds(twoRounds);
             let saved: unknown;
-            server.use(http.put('*/api/rounds/3', async ({ request }) => {
-                saved = await request.json();
-                mockRounds([roundFixture({ track: 'Imola' }), twoRounds[1]]);
+            server.use(
+                http.put('*/api/rounds/3', async ({ request }) => {
+                    saved = await request.json();
+                    mockRounds([roundFixture({ track: 'Imola' }), twoRounds[1]]);
 
-                return HttpResponse.json(roundFixture({ track: 'Imola' }));
-            }));
+                    return HttpResponse.json(roundFixture({ track: 'Imola' }));
+                }),
+            );
             renderRoute(firstRoundPath);
 
             const startTime = await screen.findByLabelText(/^Start time/);
@@ -160,11 +169,13 @@ describe('round routes', () => {
         it('should delete the last round after confirmation and return to the season', async () => {
             mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
             mockRounds(twoRounds);
-            server.use(http.delete('*/api/rounds/4', () => {
-                mockRounds([twoRounds[0]]);
+            server.use(
+                http.delete('*/api/rounds/4', () => {
+                    mockRounds([twoRounds[0]]);
 
-                return new HttpResponse(null, { status: 204 });
-            }));
+                    return new HttpResponse(null, { status: 204 });
+                }),
+            );
             const router = renderRoute(roundPath);
 
             const button = await screen.findByRole('button', { name: 'Delete round' });
@@ -187,8 +198,11 @@ describe('round routes', () => {
         it('should explain a 409 when the round has data', async () => {
             mockLeagueRoles({ leagueRoles: [], organizationRole: 'admin' });
             mockRounds(twoRounds);
-            server.use(http.delete('*/api/rounds/4', () =>
-                HttpResponse.json({ error: 'Conflict' }, { status: 409 })));
+            server.use(
+                http.delete('*/api/rounds/4', () =>
+                    HttpResponse.json({ error: 'Conflict' }, { status: 409 }),
+                ),
+            );
             renderRoute(roundPath);
 
             const button = await screen.findByRole('button', { name: 'Delete round' });

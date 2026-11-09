@@ -1,4 +1,4 @@
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
@@ -19,7 +19,8 @@ describe('league membership routes', () => {
         fixture = await createTestDatabase();
         await seedOrganization(fixture.db);
 
-        const league = await fixture.db.insertInto('league')
+        const league = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
@@ -44,7 +45,8 @@ describe('league membership routes', () => {
     });
 
     async function grant(userId: string, role: string) {
-        const { membershipId } = await fixture.db.insertInto('leagueMembership')
+        const { membershipId } = await fixture.db
+            .insertInto('leagueMembership')
             .values({
                 leagueId,
                 role,
@@ -72,7 +74,8 @@ describe('league membership routes', () => {
                 method: 'DELETE',
                 path: `/api/league-memberships/${membershipId}`,
             });
-            const membership = await fixture.db.selectFrom('leagueMembership')
+            const membership = await fixture.db
+                .selectFrom('leagueMembership')
                 .select('revokedAt')
                 .where('membershipId', '=', membershipId)
                 .executeTakeFirstOrThrow();
@@ -81,12 +84,14 @@ describe('league membership routes', () => {
 
             expect(response.status).toBe(204);
             expect(membership.revokedAt).toBeInstanceOf(Date);
-            expect(entries).toStrictEqual([{
-                action: 'revoke',
-                actorRole: 'admin',
-                actorUserId: 'admin',
-                targetType: 'league_membership',
-            }]);
+            expect(entries).toStrictEqual([
+                {
+                    action: 'revoke',
+                    actorRole: 'admin',
+                    actorUserId: 'admin',
+                    targetType: 'league_membership',
+                },
+            ]);
         });
 
         it('should respond 403 to a plain member', async () => {

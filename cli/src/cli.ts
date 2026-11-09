@@ -52,18 +52,23 @@ const createAdmin = defineCommand({
         intro('Create admin user');
         const answers = await group(
             {
-                email: async () => given.email ?? text({
-                    message: 'Email',
-                    validate: validateWith(emailSchema),
-                }),
-                name: async () => given.name ?? text({
-                    message: 'Name',
-                    validate: validateWith(nameSchema),
-                }),
-                password:  async () => password({
-                    message: 'Password',
-                    validate: validateWith(passwordSchema),
-                }),
+                email: async () =>
+                    given.email ??
+                    text({
+                        message: 'Email',
+                        validate: validateWith(emailSchema),
+                    }),
+                name: async () =>
+                    given.name ??
+                    text({
+                        message: 'Name',
+                        validate: validateWith(nameSchema),
+                    }),
+                password: async () =>
+                    password({
+                        message: 'Password',
+                        validate: validateWith(passwordSchema),
+                    }),
             },
             { onCancel: () => exitCancelled('Cancelled') },
         );
@@ -93,7 +98,9 @@ const createAdmin = defineCommand({
     },
 });
 
-await runMain(defineCommand({
-    meta: { description: 'Grid Governor admin CLI', name: 'gg' },
-    subCommands: { 'create-admin': createAdmin },
-}));
+await runMain(
+    defineCommand({
+        meta: { description: 'Grid Governor admin CLI', name: 'gg' },
+        subCommands: { 'create-admin': createAdmin },
+    }),
+);

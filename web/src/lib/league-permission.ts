@@ -13,7 +13,7 @@ export function hasLeaguePermission(
         return true;
     }
 
-    return roles.leagueRoles.some((role) => {
+    return roles.leagueRoles.some(role => {
         const authorization = leagueRoles[role].authorize(permissions);
 
         return authorization.success;

@@ -53,26 +53,28 @@ const testMembers = [
 ];
 
 export const seedUsers = async (db: Kysely<DB>, users: Insertable<User>[]) => {
-    await db.insertInto('user')
-        .values(users)
-        .execute();
+    await db.insertInto('user').values(users).execute();
 
-    await db.insertInto('account')
-        .values(users.map(user => ({
-            accountId: user.id,
-            id: `account-${user.id}`,
-            issuer: 'local:credential',
-            password: passwordHash,
-            providerId: 'credential',
-            userId: user.id,
-        })))
+    await db
+        .insertInto('account')
+        .values(
+            users.map(user => ({
+                accountId: user.id,
+                id: `account-${user.id}`,
+                issuer: 'local:credential',
+                password: passwordHash,
+                providerId: 'credential',
+                userId: user.id,
+            })),
+        )
         .execute();
 };
 
 export const seedOrganization = async (db: Kysely<DB>) => {
     await seedUsers(db, testUsers);
 
-    await db.insertInto('organization')
+    await db
+        .insertInto('organization')
         .values({
             banLengthRounds: 3,
             id: 'grid-club',
@@ -82,14 +84,17 @@ export const seedOrganization = async (db: Kysely<DB>) => {
         })
         .execute();
 
-    await db.insertInto('member')
-        .values(testMembers.map(({ role, userId }) => ({
-            createdAt: new Date(),
-            id: `member-${userId}`,
-            organizationId: 'grid-club',
-            role,
-            userId,
-        })))
+    await db
+        .insertInto('member')
+        .values(
+            testMembers.map(({ role, userId }) => ({
+                createdAt: new Date(),
+                id: `member-${userId}`,
+                organizationId: 'grid-club',
+                role,
+                userId,
+            })),
+        )
         .execute();
 };
 
@@ -112,10 +117,11 @@ export const createTestLogger = () => {
     return { lines, logger };
 };
 
-export const createTestAuth = (db: Kysely<DB>) => createAuth(db, {
-    BETTER_AUTH_SECRET: 'a-secret-long-enough-for-the-integration-test',
-    BETTER_AUTH_URL: 'http://localhost:3000',
-});
+export const createTestAuth = (db: Kysely<DB>) =>
+    createAuth(db, {
+        BETTER_AUTH_SECRET: 'a-secret-long-enough-for-the-integration-test',
+        BETTER_AUTH_URL: 'http://localhost:3000',
+    });
 
 export const createTestApp = (db: Kysely<DB>) => {
     const { lines, logger } = createTestLogger();

@@ -37,29 +37,37 @@ describe('prettify', () => {
     });
 
     it('should quote strings with spaces and print other values as JSON', () => {
-        expect(format({
-            count: 3,
-            name: 'Grid Club',
-            roles: ['owner', 'admin'],
-            scope: { league_id: '42' },
-            verified: true,
-        })).toBe('21:14:03 INFO  league created'
-            + ' count=3 name="Grid Club" roles=["owner","admin"]'
-            + ' scope={"league_id":"42"} verified=true');
+        expect(
+            format({
+                count: 3,
+                name: 'Grid Club',
+                roles: ['owner', 'admin'],
+                scope: { league_id: '42' },
+                verified: true,
+            }),
+        ).toBe(
+            '21:14:03 INFO  league created' +
+                ' count=3 name="Grid Club" roles=["owner","admin"]' +
+                ' scope={"league_id":"42"} verified=true',
+        );
     });
 
     it('should print an error stack on indented lines after the message', () => {
-        expect(format({
-            err: {
-                message: 'connection refused',
-                stack: 'Error: connection refused\n    at connect (db.ts:4:2)',
-                type: 'Error',
-            },
-            level: 'error',
-            request_id: 'r_1',
-        })).toBe('21:14:03 ERROR league created request_id=r_1\n'
-            + '  Error: connection refused\n'
-            + '      at connect (db.ts:4:2)');
+        expect(
+            format({
+                err: {
+                    message: 'connection refused',
+                    stack: 'Error: connection refused\n    at connect (db.ts:4:2)',
+                    type: 'Error',
+                },
+                level: 'error',
+                request_id: 'r_1',
+            }),
+        ).toBe(
+            '21:14:03 ERROR league created request_id=r_1\n' +
+                '  Error: connection refused\n' +
+                '      at connect (db.ts:4:2)',
+        );
     });
 
     it('should reject a line without the fields createLogger always writes', () => {

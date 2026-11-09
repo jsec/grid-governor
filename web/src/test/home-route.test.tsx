@@ -6,14 +6,18 @@ import { mockMemberRole, mockSession, server } from './msw';
 import { renderRoute } from './render-route';
 
 function mockOrganizations(names: string[]) {
-    server.use(http.get('*/api/auth/organization/list', () => HttpResponse.json(
-        names.map((name, index) => ({
-            createdAt: '2026-10-01T12:00:00.000Z',
-            id: `org-${index + 1}`,
-            name,
-            slug: name.toLowerCase().replaceAll(' ', '-'),
-        })),
-    )));
+    server.use(
+        http.get('*/api/auth/organization/list', () =>
+            HttpResponse.json(
+                names.map((name, index) => ({
+                    createdAt: '2026-10-01T12:00:00.000Z',
+                    id: `org-${index + 1}`,
+                    name,
+                    slug: name.toLowerCase().replaceAll(' ', '-'),
+                })),
+            ),
+        ),
+    );
 }
 
 describe('home route', () => {
@@ -29,8 +33,9 @@ describe('home route', () => {
         mockSession('member@example.com');
         mockOrganizations(['Grid Club']);
         mockMemberRole('member');
-        server.use(http.get('*/api/organizations/org-1/leagues', () =>
-            HttpResponse.json({ leagues: [] })));
+        server.use(
+            http.get('*/api/organizations/org-1/leagues', () => HttpResponse.json({ leagues: [] })),
+        );
         const router = renderRoute('/');
 
         const gridClubLink = await screen.findByRole('link', { name: 'Grid Club' });

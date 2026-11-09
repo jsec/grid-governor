@@ -1,4 +1,4 @@
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { requireLeaguePermission, requireMember, requirePermission } from './access.ts';
@@ -44,25 +44,30 @@ describe('organization access checks', () => {
     beforeEach(async () => {
         fixture = await createTestDatabase();
 
-        await fixture.db.insertInto('user').values(users)
+        await fixture.db.insertInto('user').values(users).execute();
+
+        await fixture.db
+            .insertInto('organization')
+            .values({
+                banLengthRounds: 3,
+                id: 'grid-club',
+                name: 'Grid Club',
+                slug: 'grid-club',
+                suspensionThresholdPoints: 12,
+            })
             .execute();
 
-        await fixture.db.insertInto('organization').values({
-            banLengthRounds: 3,
-            id: 'grid-club',
-            name: 'Grid Club',
-            slug: 'grid-club',
-            suspensionThresholdPoints: 12,
-        })
-            .execute();
-
-        await fixture.db.insertInto('member').values(members.map(({ role, userId }) => ({
-            createdAt: new Date(),
-            id: `member-${userId}`,
-            organizationId: 'grid-club',
-            role,
-            userId,
-        })))
+        await fixture.db
+            .insertInto('member')
+            .values(
+                members.map(({ role, userId }) => ({
+                    createdAt: new Date(),
+                    id: `member-${userId}`,
+                    organizationId: 'grid-club',
+                    role,
+                    userId,
+                })),
+            )
             .execute();
     });
 
@@ -82,23 +87,23 @@ describe('organization access checks', () => {
         await expect(check).rejects.toMatchObject({ status: 404 });
     });
 
-    it.each([
-        'owner',
-        'admin',
-    ])('should return the actor as %s when the role allows the action', async (role) => {
-        const result = await requirePermission({
-            db: fixture.db,
-            organizationId: 'grid-club',
-            permissions: { league: ['create'] },
-            userId: role,
-        });
+    it.each(['owner', 'admin'])(
+        'should return the actor as %s when the role allows the action',
+        async role => {
+            const result = await requirePermission({
+                db: fixture.db,
+                organizationId: 'grid-club',
+                permissions: { league: ['create'] },
+                userId: role,
+            });
 
-        expect(result).toStrictEqual({
-            organizationId: 'grid-club',
-            role,
-            userId: role,
-        });
-    });
+            expect(result).toStrictEqual({
+                organizationId: 'grid-club',
+                role,
+                userId: role,
+            });
+        },
+    );
 
     it('should respond 403 to a member without the permission', async () => {
         const check = requirePermission({
@@ -126,14 +131,16 @@ describe('organization access checks', () => {
         let leagueId: string;
 
         beforeEach(async () => {
-            const league = await fixture.db.insertInto('league')
+            const league = await fixture.db
+                .insertInto('league')
                 .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
                 .returning('leagueId')
                 .executeTakeFirstOrThrow();
 
             leagueId = league.leagueId;
 
-            await fixture.db.insertInto('leagueMembership')
+            await fixture.db
+                .insertInto('leagueMembership')
                 .values([
                     {
                         leagueId,
@@ -160,24 +167,24 @@ describe('organization access checks', () => {
                 .execute();
         });
 
-        it.each([
-            'owner',
-            'admin',
-        ])('should return the actor with the %s role and no league role', async (role) => {
-            const result = await requireLeaguePermission({
-                db: fixture.db,
-                leagueId,
-                permissions: { season: ['create'] },
-                userId: role,
-            });
+        it.each(['owner', 'admin'])(
+            'should return the actor with the %s role and no league role',
+            async role => {
+                const result = await requireLeaguePermission({
+                    db: fixture.db,
+                    leagueId,
+                    permissions: { season: ['create'] },
+                    userId: role,
+                });
 
-            expect(result).toStrictEqual({
-                leagueId,
-                organizationId: 'grid-club',
-                role,
-                userId: role,
-            });
-        });
+                expect(result).toStrictEqual({
+                    leagueId,
+                    organizationId: 'grid-club',
+                    role,
+                    userId: role,
+                });
+            },
+        );
 
         it.each([
             ['steward', { ruling: ['create'] }],

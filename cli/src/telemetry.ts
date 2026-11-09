@@ -10,10 +10,7 @@ if (config.OTEL_EXPORTER_OTLP_ENDPOINT) {
     register('@opentelemetry/instrumentation/hook.mjs', import.meta.url);
 
     const sdk = new NodeSDK({
-        instrumentations: [
-            new PgInstrumentation(),
-            new PinoInstrumentation(),
-        ],
+        instrumentations: [new PgInstrumentation(), new PinoInstrumentation()],
         metricReaders: [],
         resource: resources.resourceFromAttributes({
             'deployment.environment.name': config.APP_ENV,

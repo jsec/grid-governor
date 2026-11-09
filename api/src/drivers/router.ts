@@ -10,7 +10,7 @@ import { findDriver } from './service.ts';
 export const driverRouter = (db: Kysely<DB>) => {
     const router = factory.createApp();
 
-    router.get('/', validateQuery(driverLookupSchema), async (ctx) => {
+    router.get('/', validateQuery(driverLookupSchema), async ctx => {
         const query = ctx.req.valid('query');
 
         const driver = await findDriver(db, query.platform, query.simId);

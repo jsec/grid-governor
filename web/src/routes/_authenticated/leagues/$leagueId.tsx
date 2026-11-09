@@ -3,11 +3,10 @@ import { Container, List, Stack, Table, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
-import { LeagueForm,type LeagueFormValues } from '../../../components/league-form';
-import { SeasonForm,type SeasonFormValues } from '../../../components/season-form';
-
 import { authClient } from '../../../auth-client';
 import { AnchorLink } from '../../../components/anchor-link';
+import { LeagueForm, type LeagueFormValues } from '../../../components/league-form';
+import { SeasonForm, type SeasonFormValues } from '../../../components/season-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { leagueListQuery, leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
@@ -34,18 +33,22 @@ export const Route = createFileRoute('/_authenticated/leagues/$leagueId')({
     },
 });
 
-function CreateSeason({ latestSeason, leagueId }: {
+function CreateSeason({
+    latestSeason,
+    leagueId,
+}: {
     latestSeason?: SeasonFormValues;
     leagueId: string;
 }) {
     const queryClient = useQueryClient();
 
     const creation = useMutation({
-        mutationFn:  async (values: SeasonFormValues) =>
+        mutationFn: async (values: SeasonFormValues) =>
             api.post(`leagues/${leagueId}/seasons`, { json: values }),
-        onSuccess:  async () => queryClient.invalidateQueries({
-            queryKey: seasonListQuery(leagueId).queryKey,
-        }),
+        onSuccess: async () =>
+            queryClient.invalidateQueries({
+                queryKey: seasonListQuery(leagueId).queryKey,
+            }),
     });
 
     const startingValues = { ...(latestSeason ?? FIRST_SEASON_VALUES), name: '' };
@@ -71,7 +74,9 @@ function LeagueRoute() {
     const { leagueId } = Route.useParams();
     const { data: league } = useSuspenseQuery(leagueQuery(leagueId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(leagueId));
-    const { data: { seasons } } = useSuspenseQuery(seasonListQuery(leagueId));
+    const {
+        data: { seasons },
+    } = useSuspenseQuery(seasonListQuery(leagueId));
     const queryClient = useQueryClient();
 
     const hasUpdatePermission = authClient.organization.checkRolePermission({
@@ -82,9 +87,9 @@ function LeagueRoute() {
     const latestSeason = seasons.at(0);
 
     const update = useMutation({
-        mutationFn:  async (values: LeagueFormValues) =>
+        mutationFn: async (values: LeagueFormValues) =>
             api.put(`leagues/${leagueId}`, { json: values }).json(leagueSchema),
-        onSuccess:  async (updated) => {
+        onSuccess: async updated => {
             queryClient.setQueryData(leagueQuery(leagueId).queryKey, updated);
 
             return queryClient.invalidateQueries({
@@ -103,7 +108,9 @@ function LeagueRoute() {
                     All leagues
                 </AnchorLink>
                 <Title order={1}>{league.name}</Title>
-                <AnchorLink params={{ leagueId }} to="/leagues/$leagueId/staff">Staff</AnchorLink>
+                <AnchorLink params={{ leagueId }} to="/leagues/$leagueId/staff">
+                    Staff
+                </AnchorLink>
                 <Table>
                     <Table.Tbody>
                         <Table.Tr>

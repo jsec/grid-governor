@@ -1,40 +1,40 @@
 {
-    "name": "@grid-governor/api",
-    "private": true,
-    "type": "module",
-    "engines": {
-        "node": ">=26"
-    },
-    "scripts": {
-        "dev": "node --watch --import ./src/telemetry.ts src/index.ts",
-        "start": "node --import ./src/telemetry.ts src/index.ts",
-        "format": "oxfmt",
-        "format:check": "oxfmt --check",
-        "lint": "oxlint",
-        "test": "vitest run",
-        "typecheck": "tsc --noEmit"
-    },
-    "dependencies": {
-        "@grid-governor/core": "workspace:*",
-        "@hono/node-server": "^1.19.0",
-        "@opentelemetry/instrumentation": "^0.223.0",
-        "@opentelemetry/instrumentation-http": "^0.223.0",
-        "@opentelemetry/instrumentation-pg": "^0.75.0",
-        "@opentelemetry/instrumentation-pino": "^0.69.0",
-        "@opentelemetry/sdk-node": "^0.223.0",
-        "hono": "^4.11.11",
-        "kysely": "^0.29.5",
-        "resend": "^6.30.0",
-        "zod": "^4.5.4"
-    },
-    "devDependencies": {
-        "@jarsec/oxlint-config": "catalog:",
-        "@types/node": "catalog:",
-        "better-auth": "^1.7.2",
-        "oxfmt": "catalog:",
-        "oxlint": "catalog:",
-        "oxlint-tsgolint": "catalog:",
-        "typescript": "catalog:",
-        "vitest": "^4.1.11"
-    }
+  "name": "@grid-governor/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --import ./src/telemetry.ts src/index.ts",
+    "start": "node --import ./src/telemetry.ts src/index.ts",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@grid-governor/core": "workspace:*",
+    "@hono/node-server": "^1.19.0",
+    "@opentelemetry/instrumentation": "^0.223.0",
+    "@opentelemetry/instrumentation-http": "^0.223.0",
+    "@opentelemetry/instrumentation-pg": "^0.75.0",
+    "@opentelemetry/instrumentation-pino": "^0.69.0",
+    "@opentelemetry/sdk-node": "^0.223.0",
+    "hono": "^4.11.11",
+    "kysely": "^0.29.5",
+    "resend": "^6.30.0",
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@jarsec/oxlint-config": "catalog:",
+    "@types/node": "catalog:",
+    "better-auth": "^1.7.2",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=26"
+  }
 }

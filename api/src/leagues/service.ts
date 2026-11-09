@@ -5,7 +5,6 @@ import type { z } from 'zod';
 
 import { type Actor, listChanges, type OrganizationActor, recordAudit } from '../audit.ts';
 
-
 const leagueColumns = [
     'banLengthRounds',
     'createdAt',
@@ -33,22 +32,20 @@ type LeagueUpdate = {
     input: z.infer<typeof updateLeagueSchema>;
 };
 
-export const listLeagues =  async (db: Kysely<DB>, organizationId: string) => 
+export const listLeagues = async (db: Kysely<DB>, organizationId: string) =>
     db
         .selectFrom('league')
         .select(leagueColumns)
         .where('organizationId', '=', organizationId)
         .orderBy('name')
-        .execute()
-;
+        .execute();
 
-export const getLeague =  async (db: Kysely<DB>, leagueId: string) => 
+export const getLeague = async (db: Kysely<DB>, leagueId: string) =>
     db
         .selectFrom('league')
         .select(leagueColumns)
         .where('leagueId', '=', leagueId)
-        .executeTakeFirstOrThrow()
-;
+        .executeTakeFirstOrThrow();
 
 export const createLeague = async (tx: Kysely<DB>, { actor, input }: LeagueCreation) => {
     const created = await tx

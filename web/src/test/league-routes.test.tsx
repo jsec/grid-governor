@@ -15,19 +15,27 @@ import { renderRoute } from './render-route';
 const listPath = '/organizations/org-1/leagues';
 
 function mockLeague() {
-    server.use(http.get('*/api/leagues/1', () =>
-        HttpResponse.json(leagueFixture({ banLengthRounds: 2 }))));
+    server.use(
+        http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture({ banLengthRounds: 2 }))),
+    );
 }
 
 function mockLeagueList(names: string[]) {
-    server.use(http.get('*/api/organizations/org-1/leagues', () => HttpResponse.json({
-        leagues: names.map((name, index) => leagueFixture({ id: String(index + 1), name })),
-    })));
+    server.use(
+        http.get('*/api/organizations/org-1/leagues', () =>
+            HttpResponse.json({
+                leagues: names.map((name, index) => leagueFixture({ id: String(index + 1), name })),
+            }),
+        ),
+    );
 }
 
 function mockLeagueListError(status: number) {
-    server.use(http.get('*/api/organizations/org-1/leagues', () =>
-        HttpResponse.json({ error: 'Failed' }, { status })));
+    server.use(
+        http.get('*/api/organizations/org-1/leagues', () =>
+            HttpResponse.json({ error: 'Failed' }, { status }),
+        ),
+    );
 }
 
 describe('league list route', () => {
@@ -65,12 +73,14 @@ describe('league list route', () => {
         mockMemberRole('admin');
         mockLeagueList([]);
         let created: unknown;
-        server.use(http.post('*/api/organizations/org-1/leagues', async ({ request }) => {
-            created = await request.json();
-            mockLeagueList(['Saturday Cup']);
+        server.use(
+            http.post('*/api/organizations/org-1/leagues', async ({ request }) => {
+                created = await request.json();
+                mockLeagueList(['Saturday Cup']);
 
-            return HttpResponse.json(leagueFixture({ name: 'Saturday Cup' }), { status: 201 });
-        }));
+                return HttpResponse.json(leagueFixture({ name: 'Saturday Cup' }), { status: 201 });
+            }),
+        );
         renderRoute(listPath);
 
         const nameField = await screen.findByLabelText(/^Name/);
@@ -94,10 +104,17 @@ describe('league list route', () => {
         mockSession('admin@example.com');
         mockMemberRole('admin');
         mockLeagueList([]);
-        server.use(http.post('*/api/organizations/org-1/leagues', () => HttpResponse.json({
-            error: 'Invalid request',
-            issues: [{ message: 'Name is too short', path: ['name'] }],
-        }, { status: 400 })));
+        server.use(
+            http.post('*/api/organizations/org-1/leagues', () =>
+                HttpResponse.json(
+                    {
+                        error: 'Invalid request',
+                        issues: [{ message: 'Name is too short', path: ['name'] }],
+                    },
+                    { status: 400 },
+                ),
+            ),
+        );
         renderRoute(listPath);
 
         const nameField = await screen.findByLabelText(/^Name/);
@@ -171,11 +188,13 @@ describe('league route', () => {
         mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
         mockLeague();
         let saved: unknown;
-        server.use(http.put('*/api/leagues/1', async ({ request }) => {
-            saved = await request.json();
+        server.use(
+            http.put('*/api/leagues/1', async ({ request }) => {
+                saved = await request.json();
 
-            return HttpResponse.json(leagueFixture({ name: 'Saturday Cup' }));
-        }));
+                return HttpResponse.json(leagueFixture({ name: 'Saturday Cup' }));
+            }),
+        );
         renderRoute('/leagues/1');
 
         const field = await screen.findByDisplayValue('Sunday Cup');

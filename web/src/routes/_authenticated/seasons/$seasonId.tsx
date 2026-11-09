@@ -3,11 +3,10 @@ import { Container, Stack, Table, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
-import { RoundForm,type RoundFormValues } from '../../../components/round-form';
-import { SeasonForm,type SeasonFormValues } from '../../../components/season-form';
-
 import { AnchorLink } from '../../../components/anchor-link';
+import { RoundForm, type RoundFormValues } from '../../../components/round-form';
 import { SeasonEntries } from '../../../components/season-entries';
+import { SeasonForm, type SeasonFormValues } from '../../../components/season-form';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { PLATFORM_LABELS } from '../../../lib/platforms';
@@ -17,8 +16,9 @@ import { leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { roundListQuery } from '../../../queries/rounds';
 import { seasonListQuery, seasonQuery } from '../../../queries/seasons';
 
-const UPDATE_CONFLICT_MESSAGE = 'That name is taken in this league, or the platform '
-    + 'can\'t change because the season has entries.';
+const UPDATE_CONFLICT_MESSAGE =
+    'That name is taken in this league, or the platform ' +
+    "can't change because the season has entries.";
 
 const NEW_ROUND_VALUES = {
     startsAt: null,
@@ -45,11 +45,12 @@ function AddRound({ seasonId }: { seasonId: string }) {
     const queryClient = useQueryClient();
 
     const creation = useMutation({
-        mutationFn:  async (values: RoundFormValues) =>
+        mutationFn: async (values: RoundFormValues) =>
             api.post(`seasons/${seasonId}/rounds`, { json: values }),
-        onSuccess:  async () => queryClient.invalidateQueries({
-            queryKey: roundListQuery(seasonId).queryKey,
-        }),
+        onSuccess: async () =>
+            queryClient.invalidateQueries({
+                queryKey: roundListQuery(seasonId).queryKey,
+            }),
     });
 
     return (
@@ -69,8 +70,12 @@ function AddRound({ seasonId }: { seasonId: string }) {
 function SeasonRoute() {
     const { seasonId } = Route.useParams();
     const { data: season } = useSuspenseQuery(seasonQuery(seasonId));
-    const { data: { rounds } } = useSuspenseQuery(roundListQuery(seasonId));
-    const { data: { entries } } = useSuspenseQuery(entryListQuery(seasonId));
+    const {
+        data: { rounds },
+    } = useSuspenseQuery(roundListQuery(seasonId));
+    const {
+        data: { entries },
+    } = useSuspenseQuery(entryListQuery(seasonId));
     const { data: league } = useSuspenseQuery(leagueQuery(season.leagueId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(season.leagueId));
     const queryClient = useQueryClient();
@@ -79,14 +84,13 @@ function SeasonRoute() {
     const hasCreateRoundPermission = hasLeaguePermission(roles, { round: ['create'] });
     const hasCreateEntryPermission = hasLeaguePermission(roles, { entry: ['create'] });
     const hasDeleteEntryPermission = hasLeaguePermission(roles, { entry: ['delete'] });
-    const penaltyExpiry = season.expiryRounds === null
-        ? 'End of season'
-        : `${season.expiryRounds} rounds`;
+    const penaltyExpiry =
+        season.expiryRounds === null ? 'End of season' : `${season.expiryRounds} rounds`;
 
     const update = useMutation({
-        mutationFn:  async (values: SeasonFormValues) =>
+        mutationFn: async (values: SeasonFormValues) =>
             api.put(`seasons/${seasonId}`, { json: values }).json(seasonSchema),
-        onSuccess:  async (updated) => {
+        onSuccess: async updated => {
             queryClient.setQueryData(seasonQuery(seasonId).queryKey, updated);
 
             return queryClient.invalidateQueries({

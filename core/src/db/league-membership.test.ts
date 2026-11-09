@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDatabase,type TestDatabase } from '../testing/database.ts';
+import { createTestDatabase, type TestDatabase } from '../testing/database.ts';
 
 describe('league_membership', () => {
     let fixture: TestDatabase;
@@ -9,7 +9,8 @@ describe('league_membership', () => {
     beforeEach(async () => {
         fixture = await createTestDatabase();
 
-        await fixture.db.insertInto('user')
+        await fixture.db
+            .insertInto('user')
             .values({
                 email: 'member@example.test',
                 id: 'member',
@@ -17,7 +18,8 @@ describe('league_membership', () => {
             })
             .execute();
 
-        await fixture.db.insertInto('organization')
+        await fixture.db
+            .insertInto('organization')
             .values({
                 banLengthRounds: 3,
                 id: 'grid-club',
@@ -27,7 +29,8 @@ describe('league_membership', () => {
             })
             .execute();
 
-        const league = await fixture.db.insertInto('league')
+        const league = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
@@ -39,8 +42,9 @@ describe('league_membership', () => {
         await fixture.destroy();
     });
 
-    it.each(['manager', 'steward', 'appeals'])('should accept the %s role', async (role) => {
-        const membership = await fixture.db.insertInto('leagueMembership')
+    it.each(['manager', 'steward', 'appeals'])('should accept the %s role', async role => {
+        const membership = await fixture.db
+            .insertInto('leagueMembership')
             .values({
                 leagueId,
                 role,
@@ -53,7 +57,8 @@ describe('league_membership', () => {
     });
 
     it('should reject any other role', async () => {
-        const insert = fixture.db.insertInto('leagueMembership')
+        const insert = fixture.db
+            .insertInto('leagueMembership')
             .values({
                 leagueId,
                 role: 'owner',

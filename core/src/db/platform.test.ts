@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDatabase,type TestDatabase } from '../testing/database.ts';
+import { createTestDatabase, type TestDatabase } from '../testing/database.ts';
 
 describe('platform columns', () => {
     let fixture: TestDatabase;
@@ -9,7 +9,8 @@ describe('platform columns', () => {
     beforeEach(async () => {
         fixture = await createTestDatabase();
 
-        await fixture.db.insertInto('organization')
+        await fixture.db
+            .insertInto('organization')
             .values({
                 banLengthRounds: 3,
                 id: 'grid-club',
@@ -19,12 +20,14 @@ describe('platform columns', () => {
             })
             .execute();
 
-        const { leagueId } = await fixture.db.insertInto('league')
+        const { leagueId } = await fixture.db
+            .insertInto('league')
             .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
             .returning('leagueId')
             .executeTakeFirstOrThrow();
 
-        const season = await fixture.db.insertInto('season')
+        const season = await fixture.db
+            .insertInto('season')
             .values({
                 leagueId,
                 name: '2026',
@@ -42,7 +45,8 @@ describe('platform columns', () => {
     });
 
     async function insertDriver(platform: string, simId: string) {
-        const { driverId } = await fixture.db.insertInto('driver')
+        const { driverId } = await fixture.db
+            .insertInto('driver')
             .values({
                 displayName: 'Dee Driver',
                 platform,
@@ -64,7 +68,8 @@ describe('platform columns', () => {
         await insertDriver('iracing', 'sim-1');
         await insertDriver('acc', 'sim-1');
 
-        const drivers = await fixture.db.selectFrom('driver')
+        const drivers = await fixture.db
+            .selectFrom('driver')
             .select('platform')
             .orderBy('platform')
             .execute();
@@ -83,7 +88,8 @@ describe('platform columns', () => {
     it('should reject an entry whose driver is on another platform', async () => {
         const driverId = await insertDriver('acc', 'sim-1');
 
-        const insert = fixture.db.insertInto('entry')
+        const insert = fixture.db
+            .insertInto('entry')
             .values({
                 carNumber: 7,
                 driverId,
@@ -98,7 +104,8 @@ describe('platform columns', () => {
     it('should reject an entry on another platform than its season', async () => {
         const driverId = await insertDriver('acc', 'sim-1');
 
-        const insert = fixture.db.insertInto('entry')
+        const insert = fixture.db
+            .insertInto('entry')
             .values({
                 carNumber: 7,
                 driverId,

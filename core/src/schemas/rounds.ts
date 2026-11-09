@@ -18,7 +18,5 @@ export const roundInputSchema = z.object({
         .datetime({ offset: true })
         .transform(value => new Date(value))
         .nullable(),
-    track: z.string()
-        .trim()
-        .min(1),
+    track: z.string().trim().min(1),
 });

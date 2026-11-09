@@ -26,73 +26,68 @@ type InviteHandlerDependencies = {
     emails: Pick<Resend['emails'], 'send'>;
 };
 
-export const createInviteHandler = (
-    { authHandler, config, db, emails }: InviteHandlerDependencies,
+export const createInviteHandler =
+    ({ authHandler, config, db, emails }: InviteHandlerDependencies): AuthRouteHandler =>
     // oxlint-disable-next-line complexity -- two catch blocks each name the error; split when this grows
-): AuthRouteHandler => async (request, logger) => {
-    const url = new URL(request.url);
+    async (request, logger) => {
+        const url = new URL(request.url);
 
-    if (request.method !== 'POST' || url.pathname !== invitePath) {
-        return authHandler(request);
-    }
-
-    const response = await authHandler(request);
-
-    if (!response.ok) {
-        return response;
-    }
-
-    try {
-        const body = await response.clone().json();
-        const invitation = invitationSchema.parse(body);
-
-        const { inviterName, organizationName } = await db
-            .selectFrom(['organization', 'user'])
-            .select(['organization.name as organizationName', 'user.name as inviterName'])
-            .where('organization.id', '=', invitation.organizationId)
-            .where('user.id', '=', invitation.inviterId)
-            .executeTakeFirstOrThrow();
-
-        const acceptUrl = new URL(
-            `/invitations/${encodeURIComponent(invitation.id)}`,
-            config.WEB_URL,
-        );
-
-        const email = {
-            from: config.INVITATION_FROM_EMAIL,
-            subject: `Invitation to join ${organizationName}`,
-            text: `${inviterName} invited you to join ${organizationName} on Grid Governor.`
-                + ` Accept the invitation: ${acceptUrl.href}`,
-            to: invitation.email,
-        };
-
-        try {
-            const { error } = await emails.send(email);
-
-            if (error) {
-                return deliveryFailed(error.name, logger);
-            }
-        } catch (error) {
-            return deliveryFailed(error instanceof Error ? error.name : 'unknown', logger);
+        if (request.method !== 'POST' || url.pathname !== invitePath) {
+            return authHandler(request);
         }
 
-        return response;
-    } catch (error) {
-        const errorName = error instanceof Error ? error.name : 'unknown';
-        logger.error({ error_name: errorName }, 'Invitation processing failed');
+        const response = await authHandler(request);
 
-        return Response.json(
-            { error: 'Unable to process invitation' },
-            { status: 500 },
-        );
-    }
-};
+        if (!response.ok) {
+            return response;
+        }
+
+        try {
+            const body = await response.clone().json();
+            const invitation = invitationSchema.parse(body);
+
+            const { inviterName, organizationName } = await db
+                .selectFrom(['organization', 'user'])
+                .select(['organization.name as organizationName', 'user.name as inviterName'])
+                .where('organization.id', '=', invitation.organizationId)
+                .where('user.id', '=', invitation.inviterId)
+                .executeTakeFirstOrThrow();
+
+            const acceptUrl = new URL(
+                `/invitations/${encodeURIComponent(invitation.id)}`,
+                config.WEB_URL,
+            );
+
+            const email = {
+                from: config.INVITATION_FROM_EMAIL,
+                subject: `Invitation to join ${organizationName}`,
+                text:
+                    `${inviterName} invited you to join ${organizationName} on Grid Governor.` +
+                    ` Accept the invitation: ${acceptUrl.href}`,
+                to: invitation.email,
+            };
+
+            try {
+                const { error } = await emails.send(email);
+
+                if (error) {
+                    return deliveryFailed(error.name, logger);
+                }
+            } catch (error) {
+                return deliveryFailed(error instanceof Error ? error.name : 'unknown', logger);
+            }
+
+            return response;
+        } catch (error) {
+            const errorName = error instanceof Error ? error.name : 'unknown';
+            logger.error({ error_name: errorName }, 'Invitation processing failed');
+
+            return Response.json({ error: 'Unable to process invitation' }, { status: 500 });
+        }
+    };
 
 function deliveryFailed(errorName: string, logger: Logger) {
     logger.error({ error_name: errorName }, 'Invitation email delivery failed');
 
-    return Response.json(
-        { error: 'Invitation email delivery failed' },
-        { status: 502 },
-    );
+    return Response.json({ error: 'Invitation email delivery failed' }, { status: 502 });
 }

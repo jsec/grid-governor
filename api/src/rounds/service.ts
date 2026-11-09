@@ -5,8 +5,7 @@ import type { z } from 'zod';
 
 import { HTTPException } from 'hono/http-exception';
 
-import { type Actor,listChanges,recordAudit } from '../audit.ts';
-
+import { type Actor, listChanges, recordAudit } from '../audit.ts';
 
 const roundColumns = [
     'round.createdAt',
@@ -39,14 +38,13 @@ type RoundUpdate = {
     roundId: string;
 };
 
-export const listRounds =  async (db: Kysely<DB>, seasonId: string) => 
+export const listRounds = async (db: Kysely<DB>, seasonId: string) =>
     db
         .selectFrom('round')
         .select(roundColumns)
         .where('round.seasonId', '=', seasonId)
         .orderBy('round.ordinal')
-        .execute()
-;
+        .execute();
 
 export const createRound = async (tx: Kysely<DB>, { actor, input, seasonId }: RoundCreation) => {
     const last = await tx
@@ -123,10 +121,7 @@ export const deleteLastRound = async (tx: Kysely<DB>, { actor, roundId }: RoundD
         throw new HTTPException(409);
     }
 
-    await tx
-        .deleteFrom('round')
-        .where('round.roundId', '=', roundId)
-        .execute();
+    await tx.deleteFrom('round').where('round.roundId', '=', roundId).execute();
 
     const changes = deletedFields.map(field => ({
         field,

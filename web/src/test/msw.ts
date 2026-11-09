@@ -47,40 +47,46 @@ export function mockEntries(entries: z.infer<typeof entrySchema>[]) {
 }
 
 export function mockInvitation(email: string, options: { error?: string } = {}) {
-    server.use(http.get('*/api/auth/organization/get-invitation', ({ request }) => {
-        if (options.error) {
-            return HttpResponse.json(
-                { code: 'INVITATION_NOT_FOUND', message: options.error },
-                { status: 404 },
-            );
-        }
+    server.use(
+        http.get('*/api/auth/organization/get-invitation', ({ request }) => {
+            if (options.error) {
+                return HttpResponse.json(
+                    { code: 'INVITATION_NOT_FOUND', message: options.error },
+                    { status: 404 },
+                );
+            }
 
-        const id = new URL(request.url).searchParams.get('id');
+            const id = new URL(request.url).searchParams.get('id');
 
-        return HttpResponse.json({
-            createdAt: new Date().toISOString(),
-            email,
-            expiresAt: new Date(Date.now() + 60_000).toISOString(),
-            id,
-            inviterEmail: 'owner@example.com',
-            inviterId: 'owner-1',
-            organizationId: 'org-1',
-            organizationName: 'Club',
-            organizationSlug: 'club',
-            role: 'member',
-            status: 'pending',
-        });
-    }));
+            return HttpResponse.json({
+                createdAt: new Date().toISOString(),
+                email,
+                expiresAt: new Date(Date.now() + 60_000).toISOString(),
+                id,
+                inviterEmail: 'owner@example.com',
+                inviterId: 'owner-1',
+                organizationId: 'org-1',
+                organizationName: 'Club',
+                organizationSlug: 'club',
+                role: 'member',
+                status: 'pending',
+            });
+        }),
+    );
 }
 
 export function mockLeagueRoles(roles: z.input<typeof leagueRolesSchema>) {
-    server.use(http.get('*/api/leagues/1/roles', () =>
-        HttpResponse.json(leagueRolesSchema.parse(roles))));
+    server.use(
+        http.get('*/api/leagues/1/roles', () => HttpResponse.json(leagueRolesSchema.parse(roles))),
+    );
 }
 
 export function mockMemberRole(role: string) {
-    server.use(http.get('*/api/auth/organization/get-active-member-role', () =>
-        HttpResponse.json({ role })));
+    server.use(
+        http.get('*/api/auth/organization/get-active-member-role', () =>
+            HttpResponse.json({ role }),
+        ),
+    );
 }
 
 export function mockRounds(rounds: z.infer<typeof roundSchema>[]) {
@@ -92,32 +98,34 @@ export function mockSeasons(seasons: z.infer<typeof seasonSchema>[]) {
 }
 
 export function mockSession(email?: string) {
-    server.use(http.get('*/api/auth/get-session', () => {
-        if (!email) {
-            return HttpResponse.json(null);
-        }
+    server.use(
+        http.get('*/api/auth/get-session', () => {
+            if (!email) {
+                return HttpResponse.json(null);
+            }
 
-        const timestamp = new Date().toISOString();
+            const timestamp = new Date().toISOString();
 
-        return HttpResponse.json({
-            session: {
-                createdAt: timestamp,
-                expiresAt: timestamp,
-                id: 'session-1',
-                token: 'session-token',
-                updatedAt: timestamp,
-                userId: 'user-1',
-            },
-            user: {
-                createdAt: timestamp,
-                email,
-                emailVerified: true,
-                id: 'user-1',
-                name: 'Member',
-                updatedAt: timestamp,
-            },
-        });
-    }));
+            return HttpResponse.json({
+                session: {
+                    createdAt: timestamp,
+                    expiresAt: timestamp,
+                    id: 'session-1',
+                    token: 'session-token',
+                    updatedAt: timestamp,
+                    userId: 'user-1',
+                },
+                user: {
+                    createdAt: timestamp,
+                    email,
+                    emailVerified: true,
+                    id: 'user-1',
+                    name: 'Member',
+                    updatedAt: timestamp,
+                },
+            });
+        }),
+    );
 }
 
 export function roundFixture(overrides: Partial<z.infer<typeof roundSchema>> = {}) {

@@ -14,21 +14,23 @@ describe('sign-in route', () => {
 
     it('should post credentials to Better Auth and return to the invitation path', async () => {
         let postedCredentials: string | undefined;
-        server.use(http.post('*/api/auth/sign-in/email', async ({ request }) => {
-            postedCredentials = await request.text();
+        server.use(
+            http.post('*/api/auth/sign-in/email', async ({ request }) => {
+                postedCredentials = await request.text();
 
-            return HttpResponse.json({
-                token: 'session-token',
-                user: {
-                    createdAt: new Date().toISOString(),
-                    email: 'member@example.com',
-                    emailVerified: true,
-                    id: 'user-1',
-                    name: 'Member',
-                    updatedAt: new Date().toISOString(),
-                },
-            });
-        }));
+                return HttpResponse.json({
+                    token: 'session-token',
+                    user: {
+                        createdAt: new Date().toISOString(),
+                        email: 'member@example.com',
+                        emailVerified: true,
+                        id: 'user-1',
+                        name: 'Member',
+                        updatedAt: new Date().toISOString(),
+                    },
+                });
+            }),
+        );
         mockSession('member@example.com');
         mockInvitation('member@example.com');
         const router = renderRoute('/sign-in?returnTo=%2Finvitations%2Finvite-123');

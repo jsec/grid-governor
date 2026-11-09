@@ -1,6 +1,8 @@
-import { errorBodySchema,platformSchema,type seasonInputSchema } from '@grid-governor/core/schemas';
-import { type SubmitEvent,useState } from 'react';
-
+import {
+    errorBodySchema,
+    platformSchema,
+    type seasonInputSchema,
+} from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -13,11 +15,12 @@ import {
     TextInput,
 } from '@mantine/core';
 import { HTTPError } from 'ky';
+import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { PLATFORM_LABELS } from '../lib/platforms';
 
-const optionalNumber = z.string().transform((value) => {
+const optionalNumber = z.string().transform(value => {
     if (value === '') {
         return null;
     }
@@ -71,14 +74,12 @@ export function SeasonForm({
         issues.find(issue => issue.path[0] === field)?.message;
 
     const isConflict = error instanceof HTTPError && error.response.status === 409;
-    const errorMessage = isConflict
-        ? conflictMessage
-        : errorBody.data?.error ?? error?.message;
+    const errorMessage = isConflict ? conflictMessage : (errorBody.data?.error ?? error?.message);
 
     const isPlatformLocked = isScoringLocked || hasEntries;
     const lockMessage = isScoringLocked
-        ? 'The scoring can\'t change because this season has results.'
-        : 'The platform can\'t change because this season has entries.';
+        ? "The scoring can't change because this season has results."
+        : "The platform can't change because this season has entries.";
 
     const positions = Array.from({ length: positionCount }, (_, index) => index);
 
@@ -200,9 +201,13 @@ export function SeasonForm({
                     readOnly={isScoringLocked}
                 />
                 {error && issues.length === 0 && (
-                    <Alert color="red" role="alert">{errorMessage}</Alert>
+                    <Alert color="red" role="alert">
+                        {errorMessage}
+                    </Alert>
                 )}
-                <Button loading={isPending} type="submit">{submitLabel}</Button>
+                <Button loading={isPending} type="submit">
+                    {submitLabel}
+                </Button>
             </Stack>
         </form>
     );

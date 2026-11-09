@@ -1,5 +1,4 @@
-import { type Kysely,sql } from 'kysely';
-
+import { type Kysely, sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>): Promise<void> {
     await db.schema.dropTable('invitation').execute();
@@ -17,22 +16,12 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('slug', 'text', column => column.notNull().unique())
         .addColumn('logo', 'text')
         .addColumn('metadata', 'text')
-        .addColumn('appeal_window_hours', 'integer', column =>
-            column.notNull().defaultTo(48),
-        )
-        .addColumn('appeal_quota_per_season', 'integer', column =>
-            column.notNull().defaultTo(3),
-        )
-        .addColumn('appeal_decision_sla_hours', 'integer', column =>
-            column.notNull().defaultTo(72),
-        )
-        .addColumn('suspension_threshold_points', 'integer', column =>
-            column.notNull(),
-        )
+        .addColumn('appeal_window_hours', 'integer', column => column.notNull().defaultTo(48))
+        .addColumn('appeal_quota_per_season', 'integer', column => column.notNull().defaultTo(3))
+        .addColumn('appeal_decision_sla_hours', 'integer', column => column.notNull().defaultTo(72))
+        .addColumn('suspension_threshold_points', 'integer', column => column.notNull())
         .addColumn('ban_length_rounds', 'integer', column => column.notNull())
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('archived_at', 'timestamptz')
         .addCheckConstraint(
             'organization_appeal_decision_sla_hours_check',
@@ -54,12 +43,10 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .createTable('member')
         .addColumn('id', 'text', column => column.primaryKey())
         .addColumn('organization_id', 'text', column =>
-            column.notNull().references('organization.id')
-                .onDelete('cascade'),
+            column.notNull().references('organization.id').onDelete('cascade'),
         )
         .addColumn('user_id', 'text', column =>
-            column.notNull().references('user.id')
-                .onDelete('cascade'),
+            column.notNull().references('user.id').onDelete('cascade'),
         )
         .addColumn('role', 'text', column => column.notNull())
         .addColumn('created_at', 'timestamptz', column => column.notNull())
@@ -70,46 +57,33 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .createTable('invitation')
         .addColumn('id', 'text', column => column.primaryKey())
         .addColumn('organization_id', 'text', column =>
-            column.notNull().references('organization.id')
-                .onDelete('cascade'),
+            column.notNull().references('organization.id').onDelete('cascade'),
         )
         .addColumn('email', 'text', column => column.notNull())
         .addColumn('role', 'text')
         .addColumn('status', 'text', column => column.notNull())
         .addColumn('expires_at', 'timestamptz', column => column.notNull())
         .addColumn('inviter_id', 'text', column =>
-            column.notNull().references('user.id')
-                .onDelete('cascade'),
+            column.notNull().references('user.id').onDelete('cascade'),
         )
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .execute();
 
     await db.schema
         .createTable('league')
-        .addColumn('league_id', 'bigint', column =>
-            column.generatedAlwaysAsIdentity().primaryKey(),
-        )
+        .addColumn('league_id', 'bigint', column => column.generatedAlwaysAsIdentity().primaryKey())
         .addColumn('organization_id', 'text', column => column.notNull())
         .addColumn('name', 'text', column => column.notNull())
-        .addColumn('ruling_sla_hours', 'integer', column =>
-            column.notNull().defaultTo(24),
-        )
+        .addColumn('ruling_sla_hours', 'integer', column => column.notNull().defaultTo(24))
         .addColumn('suspension_threshold_points', 'integer')
         .addColumn('ban_length_rounds', 'integer')
-        .addColumn('created_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('created_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('archived_at', 'timestamptz')
         .addUniqueConstraint('league_league_id_organization_id_key', [
             'league_id',
             'organization_id',
         ])
-        .addUniqueConstraint('league_organization_id_name_key', [
-            'organization_id',
-            'name',
-        ])
+        .addUniqueConstraint('league_organization_id_name_key', ['organization_id', 'name'])
         .addCheckConstraint('league_ban_length_rounds_check', sql`ban_length_rounds > 0`)
         .addCheckConstraint('league_ruling_sla_hours_check', sql`ruling_sla_hours > 0`)
         .addCheckConstraint(
@@ -132,9 +106,7 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         .addColumn('user_id', 'text', column => column.notNull())
         .addColumn('role', 'text', column => column.notNull())
         .addColumn('league_id', 'bigint', column => column.notNull())
-        .addColumn('granted_at', 'timestamptz', column =>
-            column.notNull().defaultTo(sql`now()`),
-        )
+        .addColumn('granted_at', 'timestamptz', column => column.notNull().defaultTo(sql`now()`))
         .addColumn('granted_by', 'text')
         .addColumn('revoked_at', 'timestamptz')
         .addForeignKeyConstraint(
@@ -160,21 +132,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
         )
         .execute();
 
-    await db.schema
-        .createIndex('member_user_id_idx')
-        .on('member')
-        .column('user_id')
-        .execute();
+    await db.schema.createIndex('member_user_id_idx').on('member').column('user_id').execute();
     await db.schema
         .createIndex('invitation_organization_id_idx')
         .on('invitation')
         .column('organization_id')
         .execute();
-    await db.schema
-        .createIndex('invitation_email_idx')
-        .on('invitation')
-        .column('email')
-        .execute();
+    await db.schema.createIndex('invitation_email_idx').on('invitation').column('email').execute();
     await db.schema
         .createIndex('league_organization_id_idx')
         .on('league')

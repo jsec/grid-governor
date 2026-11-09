@@ -1,11 +1,9 @@
 import type { Auth, AuthHandler } from '@grid-governor/core/auth';
 import type { CreateEmailOptions } from 'resend';
 
-import { createTestDatabase,type TestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-
-import { type AuthRouteHandler,createInviteHandler } from './auth/invite-handler.ts';
 
 import { emailConfig, failingEmails, recordEmails } from '../test/emails.ts';
 import {
@@ -15,6 +13,7 @@ import {
     signIn,
     testPassword,
 } from '../test/helpers.ts';
+import { type AuthRouteHandler, createInviteHandler } from './auth/invite-handler.ts';
 
 const idSchema = z.object({ id: z.string().min(1) });
 
@@ -48,9 +47,8 @@ const organizationBody = {
     suspensionThresholdPoints: 12,
 };
 
-const get = (path: string, cookie: string) => 
-    new Request(`http://localhost:3000/api/auth${path}`, { headers: { cookie } })
-;
+const get = (path: string, cookie: string) =>
+    new Request(`http://localhost:3000/api/auth${path}`, { headers: { cookie } });
 
 const post = (path: string, body: Record<string, boolean | number | string>, cookie?: string) => {
     const headers = new Headers({
@@ -153,11 +151,13 @@ describe('Better Auth organization integration', () => {
     });
 
     it('should reject public sign-up', async () => {
-        const response = await handler(post('/sign-up/email', {
-            email: 'new@example.test',
-            name: 'New',
-            password: testPassword,
-        }));
+        const response = await handler(
+            post('/sign-up/email', {
+                email: 'new@example.test',
+                name: 'New',
+                password: testPassword,
+            }),
+        );
 
         const matchingUsers = await fixture.db
             .selectFrom('user')
@@ -170,10 +170,12 @@ describe('Better Auth organization integration', () => {
     });
 
     it('should reject signed-out organization creation that names a creator', async () => {
-        const response = await handler(post('/organization/create', {
-            ...organizationBody,
-            userId: 'global-admin',
-        }));
+        const response = await handler(
+            post('/organization/create', {
+                ...organizationBody,
+                userId: 'global-admin',
+            }),
+        );
 
         expect(response.status).toBe(401);
     });
@@ -235,7 +237,7 @@ describe('Better Auth organization integration', () => {
         '/organization/invite-member/',
         '/organization%2Finvite-member',
         '//organization/invite-member',
-    ])('should return 404 and send no invitation for the alternate path %s', async (path) => {
+    ])('should return 404 and send no invitation for the alternate path %s', async path => {
         const { cookie, organizationId } = await createOrganization();
 
         const response = await inviteHandler(
@@ -302,9 +304,11 @@ describe('Better Auth organization integration', () => {
 
         expect(resent.status).toBe(200);
 
-        expect(sent).toMatchObject([{
-            text: expect.stringContaining(`/invitations/${pending.id}`),
-        }]);
+        expect(sent).toMatchObject([
+            {
+                text: expect.stringContaining(`/invitations/${pending.id}`),
+            },
+        ]);
 
         expect(idSchema.parse(body).id).toBe(pending.id);
     });
@@ -320,9 +324,11 @@ describe('Better Auth organization integration', () => {
 
         expect(response.status).toBe(200);
 
-        const invitation = z.object({
-            organizationName: z.string(),
-        }).parse(body);
+        const invitation = z
+            .object({
+                organizationName: z.string(),
+            })
+            .parse(body);
 
         expect(invitation.organizationName).toBe('Grid Club');
     });
@@ -382,15 +388,19 @@ describe('Better Auth organization integration', () => {
         expect(body).toMatchObject({
             banLengthRounds: 3,
             id: organizationId,
-            invitations: [{
-                email: 'regular@example.test',
-                id: invitationId,
-            }],
-            members: [{
-                role: 'owner',
-                user: { email: 'admin@example.test' },
-                userId: 'global-admin',
-            }],
+            invitations: [
+                {
+                    email: 'regular@example.test',
+                    id: invitationId,
+                },
+            ],
+            members: [
+                {
+                    role: 'owner',
+                    user: { email: 'admin@example.test' },
+                    userId: 'global-admin',
+                },
+            ],
         });
     });
 });

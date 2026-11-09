@@ -11,11 +11,13 @@ const levelColors = {
 } as const;
 
 const logSchema = z.looseObject({
-    err: z.object({
-        message: z.string(),
-        stack: z.string(),
-        type: z.string(),
-    }).optional(),
+    err: z
+        .object({
+            message: z.string(),
+            stack: z.string(),
+            type: z.string(),
+        })
+        .optional(),
     level: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']),
     msg: z.string(),
     release: z.string(),
@@ -23,7 +25,8 @@ const logSchema = z.looseObject({
     time: z.iso.datetime(),
 });
 
-const logLine = z.string()
+const logLine = z
+    .string()
     .transform((text): unknown => JSON.parse(text))
     .pipe(logSchema);
 
@@ -36,15 +39,7 @@ const formatValue = (value: unknown): string => {
 };
 
 export const prettify = (raw: string) => {
-    const {
-        err,
-        level,
-        msg,
-        release,
-        service,
-        time,
-        ...fields
-    } = logLine.parse(raw);
+    const { err, level, msg, release, service, time, ...fields } = logLine.parse(raw);
 
     const timestamp = Temporal.Instant.from(time)
         .toZonedDateTimeISO(Temporal.Now.timeZoneId())
