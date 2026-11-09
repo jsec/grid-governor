@@ -13,7 +13,7 @@ type LoggerConfig = {
 };
 
 export const createLogger = ({ config, destination, service }: LoggerConfig) => {
-    const output: pino.DestinationStream = destination.isTTY
+    const output: pino.DestinationStream = destination.isTTY === true
         ? { write: line => destination.write(`${prettify(line)}\n`) }
         : destination;
 

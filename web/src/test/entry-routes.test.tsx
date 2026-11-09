@@ -58,18 +58,18 @@ function mockDriverLookup(driver: null | z.infer<typeof driverSchema>) {
     return searches;
 }
 
-beforeEach(() => {
-    server.use(
-        http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())),
-        http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
-    );
-    mockSession('member@example.com');
-    mockRounds([]);
-    mockEntries([]);
-    mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
-});
-
 describe('season route entries', () => {
+    beforeEach(() => {
+        server.use(
+            http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())),
+            http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
+        );
+        mockSession('member@example.com');
+        mockRounds([]);
+        mockEntries([]);
+        mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
+    });
+
     describe('entry list', () => {
         it('should show each entry with its car, driver, sim ID and status', async () => {
             mockEntries([entryFixture(), withdrawnEntry]);
@@ -128,11 +128,10 @@ describe('season route entries', () => {
             const row = await findEntryRow('Dee Driver');
 
             expect(row.getByRole('cell', { name: 'Confirmed' })).toBeInTheDocument();
-            expect(searches).toHaveLength(1);
-            expect(Object.fromEntries(searches[0] ?? [])).toStrictEqual({
+            expect(searches.map(search => Object.fromEntries(search))).toStrictEqual([{
                 platform: 'iracing',
                 simId: 'sim-1',
-            });
+            }]);
             expect(created).toStrictEqual({ carNumber: 7, driverId: '5' });
         });
 

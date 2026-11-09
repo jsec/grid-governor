@@ -24,7 +24,7 @@ const logSchema = z.looseObject({
 });
 
 const logLine = z.string()
-    .transform(text => JSON.parse(text))
+    .transform((text): unknown => JSON.parse(text))
     .pipe(logSchema);
 
 const formatValue = (value: unknown): string => {

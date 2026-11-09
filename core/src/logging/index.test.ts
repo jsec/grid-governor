@@ -59,10 +59,8 @@ describe('createLogger', () => {
         logger.error('written');
         logger.info('not written');
 
-        const line = JSON.parse(lines[0]);
-
         expect(lines).toHaveLength(1);
-        expect(line.level).toBe('error');
+        expect(JSON.parse(lines[0])).toMatchObject({ level: 'error' });
     });
 
     it(`should add a child logger's fields to the log`, () => {

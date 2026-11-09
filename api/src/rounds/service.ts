@@ -51,7 +51,7 @@ export const listRounds =  async (db: Kysely<DB>, seasonId: string) =>
 export const createRound = async (tx: Kysely<DB>, { actor, input, seasonId }: RoundCreation) => {
     const last = await tx
         .selectFrom('round')
-        .select(eb => eb.fn.max('round.ordinal').as('ordinal'))
+        .select(eb => eb.fn.max<null | number>('round.ordinal').as('ordinal'))
         .where('round.seasonId', '=', seasonId)
         .executeTakeFirstOrThrow();
 

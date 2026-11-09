@@ -72,9 +72,9 @@ export const requireLeaguePermission = async (
         };
     }
 
-    const roles = await listLeagueRoles(db, leagueId, userId);
+    const assignedRoles = await listLeagueRoles(db, leagueId, userId);
 
-    for (const role of roles) {
+    for (const role of assignedRoles) {
         if (leagueRoles[role].authorize(permissions).success) {
             return {
                 leagueId,

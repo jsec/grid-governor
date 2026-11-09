@@ -1,7 +1,7 @@
 import type { DB, User } from '@grid-governor/core/db/types';
 import type { Insertable, Kysely } from 'kysely';
 
-import { createAuth,type Auth } from '@grid-governor/core/auth';
+import { type Auth, createAuth } from '@grid-governor/core/auth';
 import { createLogger } from '@grid-governor/core/logging';
 import { hashPassword } from 'better-auth/crypto';
 

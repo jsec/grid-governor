@@ -3,7 +3,7 @@ import type { createLeagueSchema, updateLeagueSchema } from '@grid-governor/core
 import type { Kysely } from 'kysely';
 import type { z } from 'zod';
 
-import { type Actor, type OrganizationActor,listChanges,recordAudit } from '../audit.ts';
+import { type Actor, listChanges, type OrganizationActor, recordAudit } from '../audit.ts';
 
 
 const leagueColumns = [

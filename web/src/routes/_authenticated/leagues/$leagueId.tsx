@@ -79,7 +79,7 @@ function LeagueRoute() {
         role: roles.organizationRole,
     });
     const hasCreateSeasonPermission = hasLeaguePermission(roles, { season: ['create'] });
-    const [latestSeason] = seasons;
+    const latestSeason = seasons.at(0);
 
     const update = useMutation({
         mutationFn:  async (values: LeagueFormValues) =>

@@ -147,7 +147,9 @@ describe('Better Auth organization integration', () => {
     }
 
     it('should sign in an existing account with its password', async () => {
-        await signIn(auth, 'admin@example.test');
+        const cookie = await signIn(auth, 'admin@example.test');
+
+        expect(cookie).toMatch(/^better-auth\.session_token=/);
     });
 
     it('should reject public sign-up', async () => {
@@ -157,14 +159,14 @@ describe('Better Auth organization integration', () => {
             password: testPassword,
         }));
 
-        const users = await fixture.db
+        const matchingUsers = await fixture.db
             .selectFrom('user')
             .select('id')
             .where('email', '=', 'new@example.test')
             .execute();
 
         expect(response.status).toBe(400);
-        expect(users).toStrictEqual([]);
+        expect(matchingUsers).toStrictEqual([]);
     });
 
     it('should reject signed-out organization creation that names a creator', async () => {

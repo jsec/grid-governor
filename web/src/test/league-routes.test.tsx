@@ -36,7 +36,7 @@ describe('league list route', () => {
         const router = renderRoute(listPath);
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect(router.state.location.search).toEqual({ returnTo: listPath });
+        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: listPath });
     });
 
     it('should redirect to sign-in when the API responds 401', async () => {
@@ -45,7 +45,7 @@ describe('league list route', () => {
         const router = renderRoute(listPath);
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect(router.state.location.search).toEqual({ returnTo: listPath });
+        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: listPath });
     });
 
     it('should list the leagues without the create form for a plain member', async () => {

@@ -50,6 +50,7 @@ const hasResults = (eb: ExpressionBuilder<DB, 'season'>) =>
         eb.selectFrom('result')
             .select('result.seasonId')
             .whereRef('result.seasonId', '=', 'season.seasonId'))
+        .$castTo<boolean>()
         .as('hasResults')
 ;
 

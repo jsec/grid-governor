@@ -1,4 +1,4 @@
-import { type TestDatabase,createTestDatabase } from '@grid-governor/core/testing/database';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import type { Resend } from 'resend';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -60,16 +60,16 @@ describe('invitation post-processing', () => {
     }
 
     it('should keep delivery error details out of responses and logs', async () => {
-        const { lines, logger } = createTestLogger();
+        const testLogger = createTestLogger();
 
         const handler = inviteHandlerReturning(
             invitation,
             failingEmails(new Error('Provider failure with private recipient details')),
         );
 
-        const response = await handler(inviteRequest(), logger);
+        const response = await handler(inviteRequest(), testLogger.logger);
         const body = await response.json();
-        const logs = lines.map(line => JSON.parse(line));
+        const logs = testLogger.lines.map((line): unknown => JSON.parse(line));
 
         expect(response.status).toBe(502);
         expect(body).toStrictEqual({ error: 'Invitation email delivery failed' });
@@ -81,11 +81,11 @@ describe('invitation post-processing', () => {
                 msg: 'Invitation email delivery failed',
             },
         ]);
-        expect(lines.join('')).not.toContain('private recipient details');
+        expect(testLogger.lines.join('')).not.toContain('private recipient details');
     });
 
     it('should report a Resend rejection as a delivery failure', async () => {
-        const { lines, logger } = createTestLogger();
+        const testLogger = createTestLogger();
 
         const handler = inviteHandlerReturning(invitation, {
             async send() {
@@ -101,8 +101,8 @@ describe('invitation post-processing', () => {
             },
         });
 
-        const response = await handler(inviteRequest(), logger);
-        const logs = lines.map(line => JSON.parse(line));
+        const response = await handler(inviteRequest(), testLogger.logger);
+        const logs = testLogger.lines.map((line): unknown => JSON.parse(line));
 
         expect(response.status).toBe(502);
 

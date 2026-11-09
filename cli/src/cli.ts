@@ -35,10 +35,10 @@ const createAdmin = defineCommand({
     },
     meta: { description: 'Create a new admin user (password is prompted)', name: 'create-admin' },
     async run({ args }) {
-        const { data: given, error } = argsSchema.safeParse(args);
+        const { data: given, error: parseError } = argsSchema.safeParse(args);
 
-        if (error) {
-            exitCancelled(z.prettifyError(error));
+        if (parseError) {
+            exitCancelled(z.prettifyError(parseError));
         }
 
         const config = loadConfig();

@@ -1,4 +1,4 @@
-import { sql,type Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 
 export async function down(db: Kysely<unknown>) {
     await db.schema

@@ -28,6 +28,7 @@ type InviteHandlerDependencies = {
 
 export const createInviteHandler = (
     { authHandler, config, db, emails }: InviteHandlerDependencies,
+    // oxlint-disable-next-line complexity -- two catch blocks each name the error; split when this grows
 ): AuthRouteHandler => async (request, logger) => {
     const url = new URL(request.url);
 

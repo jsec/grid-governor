@@ -20,7 +20,7 @@ export const migrateToLatest = async (db: Kysely<DB>) => {
 
     const { error } = await migrator.migrateToLatest();
 
-    if (error) {
-        throw error;
+    if (error !== undefined) {
+        throw new Error('Migration failed', { cause: error });
     }
 };

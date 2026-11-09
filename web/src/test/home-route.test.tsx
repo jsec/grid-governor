@@ -22,7 +22,7 @@ describe('home route', () => {
         const router = renderRoute('/');
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect(router.state.location.search).toEqual({ returnTo: '/' });
+        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: '/' });
     });
 
     it('should list the organizations and link to their leagues', async () => {

@@ -67,7 +67,7 @@ describe('createApp', () => {
 
             const response = await app.request('/api/failing', { headers: { cookie } });
             const body = await response.json();
-            const logs = lines.map(line => JSON.parse(line));
+            const logs = lines.map((line): unknown => JSON.parse(line));
 
             expect(response.status).toBe(500);
             expect(body).toStrictEqual({ error: 'Internal error' });

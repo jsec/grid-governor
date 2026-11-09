@@ -11,7 +11,7 @@ describe('invitation route', () => {
         const router = renderRoute('/invitations/invite-123');
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect(router.state.location.search).toEqual({ returnTo: '/invitations/invite-123' });
+        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: '/invitations/invite-123' });
     });
 
     it('should load and accept an invitation as its signed-in recipient', async () => {
@@ -61,7 +61,7 @@ describe('invitation route', () => {
         fireEvent.click(screen.getByRole('link', { name: /sign in with a different account/i }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-        expect(router.state.location.search).toEqual({ returnTo: '/invitations/invite-123' });
+        expect({ ...router.state.location.search }).toStrictEqual({ returnTo: '/invitations/invite-123' });
         expect(isAcceptRequested).toBe(false);
     });
 

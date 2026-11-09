@@ -26,9 +26,9 @@ export const queryClient = new QueryClient({
     },
 });
 
-export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
+export function createAppRouter(client: QueryClient, history?: RouterHistory) {
     return createRouter({
-        context: { queryClient },
+        context: { queryClient: client },
         defaultErrorComponent: RouteError,
         defaultNotFoundComponent: NotFound,
         defaultPendingComponent: Pending,
