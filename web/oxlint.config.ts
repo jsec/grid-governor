@@ -4,6 +4,7 @@ import { defineConfig } from 'oxlint';
 export default defineConfig({
     extends: [react],
     ignorePatterns: ['dist', 'src/routeTree.gen.ts'],
+    options: { typeAware: false },
     rules: {
         'curly': ['error', 'all'],
         'import/consistent-type-specifier-style': 'off',

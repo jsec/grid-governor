@@ -45,7 +45,6 @@ function InvitationRoute() {
             <main>
                 <h1>Invitation unavailable</h1>
                 <p role="alert">{loadError?.message ?? 'Invitation not found.'}</p>
-                {/* oxlint-disable-next-line typescript/no-unnecessary-condition -- Better Auth returns a null error with null data for a missing invitation */}
                 {invitationQuery.data?.error?.status === 403 && (
                     <Link search={{ returnTo }} to="/sign-in">
                         Sign in with a different account

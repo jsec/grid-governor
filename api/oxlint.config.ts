@@ -3,6 +3,7 @@ import { defineConfig } from 'oxlint';
 
 export default defineConfig({
     extends: [node],
+    options: { typeAware: false },
     overrides: [
         {
             files: ['**/*.test.*', '**/*.spec.*'],

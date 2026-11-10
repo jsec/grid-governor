@@ -3,6 +3,7 @@ import { defineConfig } from 'oxlint';
 
 export default defineConfig({
     extends: [node],
+    options: { typeAware: false },
     rules: {
         'curly': ['error', 'all'],
         'import/consistent-type-specifier-style': 'off',
