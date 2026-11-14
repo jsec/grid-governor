@@ -16,6 +16,11 @@ const resultFields = [
     'raceTime',
 ] as const;
 
+type ResultClear = {
+    actor: Actor;
+    roundId: string;
+};
+
 type ResultSave = {
     actor: Actor;
     input: ResultInput;
@@ -185,4 +190,31 @@ export const saveResults = async (tx: Kysely<DB>, { actor, input, roundId }: Res
     });
 
     return listResults(tx, roundId);
+};
+
+export const clearResults = async (tx: Kysely<DB>, { actor, roundId }: ResultClear) => {
+    const deleted = await tx
+        .deleteFrom('result')
+        .where('roundId', '=', roundId)
+        .returning(['entryId', ...resultFields])
+        .execute();
+
+    if (deleted.length === 0) {
+        return;
+    }
+
+    const changes = deleted.map(row => ({
+        entryId: row.entryId,
+        field: 'result',
+        from: row,
+        to: null,
+    }));
+
+    await recordAudit(tx, {
+        action: 'delete',
+        actor,
+        changes,
+        targetId: roundId,
+        targetType: 'round',
+    });
 };

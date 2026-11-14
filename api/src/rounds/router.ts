@@ -12,7 +12,7 @@ import {
 } from '../auth/access.ts';
 import { factory } from '../factory.ts';
 import { validateBody } from '../middleware/validator.ts';
-import { listResults, saveResults } from '../results/service.ts';
+import { clearResults, listResults, saveResults } from '../results/service.ts';
 import { deleteLastRound, updateRound } from './service.ts';
 
 export const roundRouter = (db: Kysely<DB>) => {
@@ -93,6 +93,25 @@ export const roundRouter = (db: Kysely<DB>) => {
         });
 
         return ctx.json({ results });
+    });
+
+    router.delete('/:roundId{[0-9]+}/results', async ctx => {
+        const roundId = ctx.req.param('roundId');
+
+        await db.transaction().execute(async tx => {
+            const leagueId = await lockRound(tx, roundId);
+
+            const actor = await requireLeaguePermission({
+                db: tx,
+                leagueId,
+                permissions: { result: ['update'] },
+                userId: ctx.var.user.id,
+            });
+
+            await clearResults(tx, { actor, roundId });
+        });
+
+        return ctx.body(null, 204);
     });
 
     return router;

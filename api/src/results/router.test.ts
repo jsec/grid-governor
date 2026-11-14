@@ -454,4 +454,69 @@ describe('round result routes', () => {
             expect(response.status).toBe(404);
         });
     });
+
+    describe('DELETE /api/rounds/:roundId/results', () => {
+        it('should clear every row with one audit entry and unlock the season', async () => {
+            await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: b, finishStatus: 'dnf' },
+            ]);
+
+            const response = await request({ email: 'member@example.test', method: 'DELETE' });
+
+            const rows = await fixture.db.selectFrom('result').select('entryId').execute();
+            const audit = await auditEntries();
+            const seasonResponse = await request({
+                email: 'member@example.test',
+                method: 'GET',
+                path: `/api/seasons/${seasonId}`,
+            });
+            const season = await seasonResponse.json();
+
+            expect(response.status).toBe(204);
+            expect(rows).toStrictEqual([]);
+            expect(audit[1]).toMatchObject({
+                action: 'delete',
+                actorRole: 'manager',
+                targetType: 'round',
+            });
+            expect(audit[1].changes).toHaveLength(2);
+            expect(audit[1].changes).toStrictEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({ entryId: a, field: 'result', to: null }),
+                    expect.objectContaining({ entryId: b, field: 'result', to: null }),
+                ]),
+            );
+            expect(season).toMatchObject({ hasResults: false });
+        });
+
+        it('should record nothing for a round with no results', async () => {
+            const response = await request({ email: 'member@example.test', method: 'DELETE' });
+
+            const audit = await auditEntries();
+
+            expect(response.status).toBe(204);
+            expect(audit).toStrictEqual([]);
+        });
+
+        it('should respond 403 to a steward and keep the results', async () => {
+            await save([{ entryId: a, finishStatus: 'dnf' }]);
+
+            const response = await request({ email: 'driver@example.test', method: 'DELETE' });
+
+            const rows = await fixture.db.selectFrom('result').select('entryId').execute();
+
+            expect(response.status).toBe(403);
+            expect(rows).toStrictEqual([{ entryId: a }]);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await request({
+                email: 'global-admin@example.test',
+                method: 'DELETE',
+            });
+
+            expect(response.status).toBe(404);
+        });
+    });
 });
