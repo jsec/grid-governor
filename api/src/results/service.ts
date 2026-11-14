@@ -1,0 +1,188 @@
+import type { DB } from '@grid-governor/core/db/types';
+import type { ResultInput } from '@grid-governor/core/schemas';
+
+import { HTTPException } from 'hono/http-exception';
+import { type Kysely, sql } from 'kysely';
+
+import { type Actor, listChanges, recordAudit } from '../audit.ts';
+
+const resultFields = [
+    'bestLap',
+    'finishPosition',
+    'finishStatus',
+    'lapsCompleted',
+    'qualiLaps',
+    'raceBestLap',
+    'raceTime',
+] as const;
+
+type ResultSave = {
+    actor: Actor;
+    input: ResultInput;
+    roundId: string;
+};
+
+export const listResults = async (db: Kysely<DB>, roundId: string) =>
+    db
+        .selectFrom('result')
+        .innerJoin('entry', 'entry.entryId', 'result.entryId')
+        .innerJoin('driver', 'driver.driverId', 'entry.driverId')
+        .select([
+            'driver.displayName',
+            'entry.carNumber',
+            'result.bestLap',
+            'result.editedAt',
+            'result.entryId',
+            'result.fastestLapPoints',
+            'result.finishPosition',
+            'result.finishStatus',
+            'result.lapsCompleted',
+            'result.polePoints',
+            'result.positionPoints',
+            'result.qualiLaps',
+            'result.raceBestLap',
+            'result.raceTime',
+            'result.source',
+            'result.totalPoints',
+        ])
+        .where('result.roundId', '=', roundId)
+        .orderBy('result.finishPosition')
+        .orderBy('result.finishStatus')
+        .orderBy('entry.carNumber')
+        .execute();
+
+export const saveResults = async (tx: Kysely<DB>, { actor, input, roundId }: ResultSave) => {
+    const round = await tx
+        .selectFrom('round')
+        .select('seasonId')
+        .where('roundId', '=', roundId)
+        .executeTakeFirstOrThrow();
+
+    const entryIds = input.results.map(row => row.entryId);
+
+    const allowedEntries = await tx
+        .selectFrom('entry')
+        .select('entry.entryId')
+        .where('entry.seasonId', '=', round.seasonId)
+        .where('entry.entryId', 'in', entryIds)
+        .where(eb =>
+            eb.or([
+                eb('entry.status', '=', 'confirmed'),
+                eb.exists(
+                    eb
+                        .selectFrom('result')
+                        .select('result.entryId')
+                        .whereRef('result.entryId', '=', 'entry.entryId')
+                        .where('result.roundId', '=', roundId),
+                ),
+            ]),
+        )
+        .execute();
+
+    if (allowedEntries.length !== input.results.length) {
+        throw new HTTPException(409);
+    }
+
+    const current = await tx
+        .selectFrom('result')
+        .select(['entryId', ...resultFields])
+        .where('roundId', '=', roundId)
+        .execute();
+
+    const editedAt = new Date();
+
+    const rows = input.results.map(row => ({
+        ...row,
+        editedAt,
+        editedBy: actor.userId,
+        roundId,
+        seasonId: round.seasonId,
+        source: input.source,
+    }));
+
+    await tx
+        .deleteFrom('result')
+        .where('roundId', '=', roundId)
+        .where('entryId', 'not in', entryIds)
+        .execute();
+
+    await tx
+        .insertInto('result')
+        .values(rows)
+        .onConflict(oc =>
+            oc.columns(['roundId', 'entryId']).doUpdateSet(eb => ({
+                bestLap: eb.ref('excluded.bestLap'),
+                editedAt: eb.ref('excluded.editedAt'),
+                editedBy: eb.ref('excluded.editedBy'),
+                finishPosition: eb.ref('excluded.finishPosition'),
+                finishStatus: eb.ref('excluded.finishStatus'),
+                lapsCompleted: eb.ref('excluded.lapsCompleted'),
+                qualiLaps: eb.ref('excluded.qualiLaps'),
+                raceBestLap: eb.ref('excluded.raceBestLap'),
+                raceTime: eb.ref('excluded.raceTime'),
+                source: eb.ref('excluded.source'),
+            })),
+        )
+        .execute();
+
+    await tx
+        .updateTable('result')
+        .from('season')
+        .set({
+            fastestLapPoints: sql`
+                case when result.finish_status = 'classified' and result.race_best_lap = (
+                    select min(race_best_lap) from result
+                    where round_id = ${roundId} and finish_status = 'classified'
+                ) then season.fastest_lap_bonus else 0 end
+            `,
+            polePoints: sql`
+                case when result.best_lap = (
+                    select min(best_lap) from result where round_id = ${roundId}
+                ) then season.pole_bonus else 0 end
+            `,
+            positionPoints: sql`coalesce(season.points_scheme[result.finish_position], 0)`,
+        })
+        .whereRef('season.seasonId', '=', 'result.seasonId')
+        .where('result.roundId', '=', roundId)
+        .execute();
+
+    const changes = [];
+
+    for (const before of current) {
+        if (!entryIds.includes(before.entryId)) {
+            changes.push({
+                entryId: before.entryId,
+                field: 'result',
+                from: before,
+                to: null,
+            });
+        }
+    }
+
+    for (const row of input.results) {
+        const before = current.find(result => result.entryId === row.entryId);
+
+        if (before) {
+            for (const change of listChanges(resultFields, before, row)) {
+                changes.push({ entryId: row.entryId, ...change });
+            }
+        } else {
+            changes.push({
+                entryId: row.entryId,
+                field: 'result',
+                from: null,
+                to: row,
+            });
+        }
+    }
+
+    await recordAudit(tx, {
+        action: 'update',
+        actor,
+        changes,
+        targetId: roundId,
+        targetType: 'round',
+    });
+
+    return listResults(tx, roundId);
+};

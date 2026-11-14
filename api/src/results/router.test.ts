@@ -1,0 +1,457 @@
+import { resultListSchema } from '@grid-governor/core/schemas';
+import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
+
+type Row = {
+    bestLap?: number | null;
+    entryId: string;
+    finishPosition?: number | null;
+    finishStatus: string;
+    raceBestLap?: number | null;
+};
+
+type TestRequest = {
+    body?: object;
+    email: string;
+    method: string;
+    path?: string;
+};
+
+describe('round result routes', () => {
+    let fixture: TestDatabase;
+    let a: string;
+    let b: string;
+    let c: string;
+    let path: string;
+    let seasonId: string;
+    let request: (options: TestRequest) => Promise<Response>;
+
+    beforeEach(async () => {
+        fixture = await createTestDatabase();
+        await seedOrganization(fixture.db);
+
+        const { leagueId } = await fixture.db
+            .insertInto('league')
+            .values({ name: 'Sunday Cup', organizationId: 'grid-club' })
+            .returning('leagueId')
+            .executeTakeFirstOrThrow();
+
+        await fixture.db
+            .insertInto('leagueMembership')
+            .values([
+                { leagueId, role: 'manager', userId: 'member' },
+                { leagueId, role: 'steward', userId: 'driver' },
+            ])
+            .execute();
+
+        const season = await fixture.db
+            .insertInto('season')
+            .values({
+                fastestLapBonus: 1,
+                leagueId,
+                name: '2026',
+                platform: 'iracing',
+                pointsScheme: [25, 18, 15],
+                poleBonus: 3,
+            })
+            .returning('seasonId')
+            .executeTakeFirstOrThrow();
+
+        seasonId = season.seasonId;
+
+        const round = await fixture.db
+            .insertInto('round')
+            .values({ ordinal: 1, seasonId, track: 'Spa' })
+            .returning('roundId')
+            .executeTakeFirstOrThrow();
+
+        path = `/api/rounds/${round.roundId}/results`;
+
+        [a, b, c] = await insertEntries(seasonId, ['sim-a', 'sim-b', 'sim-c']);
+
+        const { app, auth } = createTestApp(fixture.db);
+
+        request = async ({ body, email, method, path: requestPath = path }) => {
+            const cookie = await signIn(auth, email);
+
+            return app.request(requestPath, {
+                body: JSON.stringify(body),
+                headers: { 'content-type': 'application/json', cookie },
+                method,
+            });
+        };
+    });
+
+    afterEach(async () => {
+        await fixture.destroy();
+    });
+
+    async function insertEntries(entrySeasonId: string, simIds: string[]) {
+        const drivers = await fixture.db
+            .insertInto('driver')
+            .values(simIds.map(simId => ({ displayName: simId, platform: 'iracing', simId })))
+            .returning('driverId')
+            .execute();
+
+        const entries = await fixture.db
+            .insertInto('entry')
+            .values(
+                drivers.map((driver, index) => ({
+                    carNumber: index + 1,
+                    driverId: driver.driverId,
+                    platform: 'iracing',
+                    seasonId: entrySeasonId,
+                    status: 'confirmed',
+                })),
+            )
+            .returning('entryId')
+            .execute();
+
+        return entries.map(entry => entry.entryId);
+    }
+
+    async function save(rows: Row[], email = 'member@example.test') {
+        return request({
+            body: {
+                results: rows.map(row => ({
+                    bestLap: null,
+                    finishPosition: null,
+                    lapsCompleted: 10,
+                    qualiLaps: 3,
+                    raceBestLap: null,
+                    raceTime: null,
+                    ...row,
+                })),
+                source: 'manual',
+            },
+            email,
+            method: 'PUT',
+        });
+    }
+
+    async function auditEntries() {
+        return fixture.db
+            .selectFrom('auditEntry')
+            .select(['action', 'actorRole', 'changes', 'targetType'])
+            .execute();
+    }
+
+    async function withdraw(entryId: string) {
+        await fixture.db
+            .updateTable('entry')
+            .set({ status: 'withdrawn' })
+            .where('entryId', '=', entryId)
+            .execute();
+    }
+
+    describe('PUT /api/rounds/:roundId/results', () => {
+        it('should save results with computed points and record one audit entry', async () => {
+            const response = await save([
+                {
+                    bestLap: 90_000,
+                    entryId: a,
+                    finishPosition: 1,
+                    finishStatus: 'classified',
+                    raceBestLap: 91_000,
+                },
+                {
+                    bestLap: 89_000,
+                    entryId: b,
+                    finishPosition: 2,
+                    finishStatus: 'classified',
+                    raceBestLap: 90_500,
+                },
+                { entryId: c, finishStatus: 'dnf' },
+            ]);
+            const body = await response.json();
+
+            const audit = await auditEntries();
+
+            expect(response.status).toBe(200);
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                {
+                    entryId: a,
+                    fastestLapPoints: 0,
+                    polePoints: 0,
+                    positionPoints: 25,
+                    totalPoints: 25,
+                },
+                {
+                    entryId: b,
+                    fastestLapPoints: 1,
+                    polePoints: 3,
+                    positionPoints: 18,
+                    totalPoints: 22,
+                },
+                {
+                    entryId: c,
+                    fastestLapPoints: 0,
+                    polePoints: 0,
+                    positionPoints: 0,
+                    totalPoints: 0,
+                },
+            ]);
+            expect(audit).toMatchObject([
+                { action: 'update', actorRole: 'manager', targetType: 'round' },
+            ]);
+            expect(audit[0].changes).toMatchObject([
+                { entryId: a, field: 'result', from: null },
+                { entryId: b, field: 'result', from: null },
+                { entryId: c, field: 'result', from: null },
+            ]);
+        });
+
+        it('should give the pole bonus to every entry tied on the lowest qualifying lap', async () => {
+            const response = await save([
+                { bestLap: 89_000, entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { bestLap: 89_000, entryId: b, finishPosition: 2, finishStatus: 'classified' },
+                { bestLap: 89_001, entryId: c, finishPosition: 3, finishStatus: 'classified' },
+            ]);
+            const body = await response.json();
+
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                { entryId: a, polePoints: 3 },
+                { entryId: b, polePoints: 3 },
+                { entryId: c, polePoints: 0 },
+            ]);
+        });
+
+        it('should give the fastest-lap bonus only to classified entries', async () => {
+            const response = await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified', raceBestLap: 91_000 },
+                { entryId: b, finishPosition: 2, finishStatus: 'classified', raceBestLap: 90_500 },
+                { entryId: c, finishStatus: 'dnf', raceBestLap: 80_000 },
+            ]);
+            const body = await response.json();
+
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                { entryId: a, fastestLapPoints: 0 },
+                { entryId: b, fastestLapPoints: 1 },
+                { entryId: c, fastestLapPoints: 0 },
+            ]);
+        });
+
+        it('should give no position points past the end of the ladder', async () => {
+            await fixture.db
+                .updateTable('season')
+                .set({ pointsScheme: [25] })
+                .execute();
+
+            const response = await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: b, finishPosition: 2, finishStatus: 'classified' },
+            ]);
+            const body = await response.json();
+
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                { entryId: a, positionPoints: 25 },
+                { entryId: b, positionPoints: 0 },
+            ]);
+        });
+
+        it('should swap finish positions and record the changed fields', async () => {
+            await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: b, finishPosition: 2, finishStatus: 'classified' },
+            ]);
+
+            const response = await save([
+                { entryId: a, finishPosition: 2, finishStatus: 'classified' },
+                { entryId: b, finishPosition: 1, finishStatus: 'classified' },
+            ]);
+            const body = await response.json();
+
+            const audit = await auditEntries();
+
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                { entryId: b, positionPoints: 25 },
+                { entryId: a, positionPoints: 18 },
+            ]);
+            expect(audit[1].changes).toStrictEqual([
+                { entryId: a, field: 'finishPosition', from: 1, to: 2 },
+                { entryId: b, field: 'finishPosition', from: 2, to: 1 },
+            ]);
+        });
+
+        it('should delete rows left out of a later save and record them', async () => {
+            await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: c, finishStatus: 'dnf' },
+            ]);
+
+            const response = await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+            ]);
+            const body = await response.json();
+
+            const audit = await auditEntries();
+
+            expect(resultListSchema.parse(body).results).toMatchObject([{ entryId: a }]);
+            expect(audit[1].changes).toMatchObject([{ entryId: c, field: 'result', to: null }]);
+        });
+
+        it.each([
+            ['an empty list', () => []],
+            [
+                'a repeated entry',
+                () => [
+                    { entryId: a, finishStatus: 'dnf' },
+                    { entryId: a, finishStatus: 'dns' },
+                ],
+            ],
+            [
+                'a duplicate position',
+                () => [
+                    { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                    { entryId: b, finishPosition: 1, finishStatus: 'classified' },
+                ],
+            ],
+            [
+                'a gap in positions',
+                () => [
+                    { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                    { entryId: b, finishPosition: 3, finishStatus: 'classified' },
+                ],
+            ],
+            ['a position on a DNF', () => [{ entryId: a, finishPosition: 1, finishStatus: 'dnf' }]],
+            [
+                'a classified entry without a position',
+                () => [{ entryId: a, finishStatus: 'classified' }],
+            ],
+        ])('should respond 400 to %s and record nothing', async (_name, rows: () => Row[]) => {
+            const response = await save(rows());
+
+            const audit = await auditEntries();
+
+            expect(response.status).toBe(400);
+            expect(audit).toStrictEqual([]);
+        });
+
+        it('should respond 409 to a withdrawn entry with no row in the round', async () => {
+            await withdraw(c);
+
+            const response = await save([{ entryId: c, finishStatus: 'dnf' }]);
+
+            const audit = await auditEntries();
+
+            expect(response.status).toBe(409);
+            expect(audit).toStrictEqual([]);
+        });
+
+        it('should respond 409 to an entry from another season', async () => {
+            const { leagueId } = await fixture.db
+                .selectFrom('season')
+                .select('leagueId')
+                .executeTakeFirstOrThrow();
+            const { seasonId: otherSeasonId } = await fixture.db
+                .insertInto('season')
+                .values({ leagueId, name: '2027', platform: 'iracing', pointsScheme: [25] })
+                .returning('seasonId')
+                .executeTakeFirstOrThrow();
+            const [otherEntry] = await insertEntries(otherSeasonId, ['sim-other']);
+
+            const response = await save([{ entryId: otherEntry, finishStatus: 'dnf' }]);
+
+            expect(response.status).toBe(409);
+        });
+
+        it('should save a round again after a driver in it withdrew', async () => {
+            await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: c, finishStatus: 'dnf' },
+            ]);
+            await withdraw(c);
+
+            const response = await save([
+                { entryId: a, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: c, finishStatus: 'dsq' },
+            ]);
+
+            expect(response.status).toBe(200);
+        });
+
+        it('should respond 403 to a steward and record nothing', async () => {
+            const response = await save(
+                [{ entryId: a, finishStatus: 'dnf' }],
+                'driver@example.test',
+            );
+
+            const audit = await auditEntries();
+
+            expect(response.status).toBe(403);
+            expect(audit).toStrictEqual([]);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await save(
+                [{ entryId: a, finishStatus: 'dnf' }],
+                'global-admin@example.test',
+            );
+
+            expect(response.status).toBe(404);
+        });
+
+        it('should respond 404 for a round that does not exist', async () => {
+            const response = await request({
+                body: {
+                    results: [
+                        {
+                            bestLap: null,
+                            entryId: a,
+                            finishPosition: null,
+                            finishStatus: 'dnf',
+                            lapsCompleted: 0,
+                            qualiLaps: 0,
+                            raceBestLap: null,
+                            raceTime: null,
+                        },
+                    ],
+                    source: 'manual',
+                },
+                email: 'member@example.test',
+                method: 'PUT',
+                path: '/api/rounds/999999/results',
+            });
+
+            expect(response.status).toBe(404);
+        });
+    });
+
+    describe('GET /api/rounds/:roundId/results', () => {
+        it('should list results by position, then status, then car number', async () => {
+            await save([
+                { entryId: a, finishStatus: 'dns' },
+                { entryId: b, finishPosition: 1, finishStatus: 'classified' },
+                { entryId: c, finishStatus: 'dnf' },
+            ]);
+
+            const response = await request({ email: 'driver@example.test', method: 'GET' });
+            const body = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(resultListSchema.parse(body).results).toMatchObject([
+                { carNumber: 2, displayName: 'sim-b', entryId: b, source: 'manual' },
+                { carNumber: 3, entryId: c },
+                { carNumber: 1, entryId: a },
+            ]);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await request({ email: 'global-admin@example.test', method: 'GET' });
+
+            expect(response.status).toBe(404);
+        });
+
+        it('should respond 404 for a round that does not exist', async () => {
+            const response = await request({
+                email: 'member@example.test',
+                method: 'GET',
+                path: '/api/rounds/999999/results',
+            });
+
+            expect(response.status).toBe(404);
+        });
+    });
+});

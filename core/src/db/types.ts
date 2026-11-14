@@ -4,15 +4,12 @@
  */
 
 import type { ColumnType } from "kysely";
-import type { IPostgresInterval } from "postgres-interval";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
-
-export type Interval = ColumnType<IPostgresInterval, IPostgresInterval | number | string, IPostgresInterval | number | string>;
 
 export type Json = JsonValue;
 
@@ -231,8 +228,7 @@ export interface RaceBan {
 }
 
 export interface Result {
-  bestLap: Interval | null;
-  bestLapSetAt: Timestamp | null;
+  bestLap: number | null;
   createdAt: Generated<Timestamp>;
   editedAt: Timestamp | null;
   editedBy: string | null;
@@ -247,7 +243,8 @@ export interface Result {
   positionPoints: Generated<number>;
   qualiLaps: Generated<number>;
   qualiStatus: Generated<string | null>;
-  raceTime: Interval | null;
+  raceBestLap: number | null;
+  raceTime: number | null;
   roundId: Int8;
   seasonId: Int8;
   source: Generated<string>;
@@ -313,7 +310,7 @@ export interface Session {
 
 export interface User {
   banExpires: Timestamp | null;
-  banned: Generated<boolean | null>;
+  banned: Generated<boolean>;
   banReason: string | null;
   createdAt: Generated<Timestamp>;
   email: string;
