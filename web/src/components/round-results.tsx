@@ -10,6 +10,7 @@ import {
 import {
     Alert,
     Button,
+    Group,
     NativeSelect,
     NumberInput,
     Stack,
@@ -40,6 +41,9 @@ const STATUS_OPTIONS = [
     ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ label, value })),
 ];
 
+const CLEAR_FAILED_MESSAGE = "The results couldn't be cleared.";
+const CLEAR_QUESTION =
+    "Clear every result in this round? Its points come off the standings, and it can't be undone.";
 const CONFLICT_MESSAGE = 'Only confirmed entries can have results.';
 const SAVE_FAILED_MESSAGE = "The results couldn't be saved.";
 
@@ -147,29 +151,8 @@ function ResultsTable({ results }: { results: Result[] }) {
 function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) {
     const queryClient = useQueryClient();
 
-    const [rows, setRows] = useState<FormRow[]>(() =>
-        entries
-            .filter(
-                entry =>
-                    entry.status === 'confirmed' ||
-                    results.some(result => result.entryId === entry.id),
-            )
-            .toSorted((first, second) => first.carNumber - second.carNumber)
-            .map(entry => {
-                const result = results.find(saved => saved.entryId === entry.id);
-
-                return {
-                    bestLap: formatLapTime(result?.bestLap),
-                    entry,
-                    finishPosition: result?.finishPosition ?? '',
-                    finishStatus: result?.finishStatus ?? null,
-                    lapsCompleted: result?.lapsCompleted ?? 0,
-                    qualiLaps: result?.qualiLaps ?? 0,
-                    raceBestLap: formatLapTime(result?.raceBestLap),
-                    raceTime: formatLapTime(result?.raceTime),
-                };
-            }),
-    );
+    const [rows, setRows] = useState(() => buildRows(entries, results));
+    const [isConfirmingClear, setIsConfirmingClear] = useState(false);
 
     const save = useMutation({
         mutationFn: async (input: ResultInput) =>
@@ -181,12 +164,25 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
         },
     });
 
+    const clear = useMutation({
+        mutationFn: async () => api.delete(`rounds/${roundId}/results`),
+        onSuccess: async () => {
+            queryClient.setQueryData(resultListQuery(roundId).queryKey, { results: [] });
+            setRows(buildRows(entries, []));
+            setIsConfirmingClear(false);
+
+            return queryClient.invalidateQueries({ queryKey: seasonQuery(seasonId).queryKey });
+        },
+    });
+
     const errorBody = errorBodySchema.safeParse(
         save.error instanceof HTTPError ? save.error.data : null,
     );
     const isConflict = save.error instanceof HTTPError && save.error.response.status === 409;
     const issueMessage = errorBody.data?.issues.map(issue => issue.message).join(' ');
     const saveErrorMessage = isConflict ? CONFLICT_MESSAGE : issueMessage || SAVE_FAILED_MESSAGE;
+
+    const hasResults = results.length > 0;
 
     const updateRow = (entryId: string, changes: Partial<FormRow>) => {
         setRows(current =>
@@ -339,12 +335,45 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
                         })}
                     </Table.Tbody>
                 </Table>
-                <Button loading={save.isPending} type="submit">
-                    Save results
-                </Button>
+                <Group>
+                    <Button loading={save.isPending} type="submit">
+                        Save results
+                    </Button>
+                    {hasResults && !isConfirmingClear && (
+                        <Button
+                            color="red"
+                            onClick={() => setIsConfirmingClear(true)}
+                            variant="outline"
+                        >
+                            Clear results
+                        </Button>
+                    )}
+                </Group>
+                {isConfirmingClear && (
+                    <>
+                        <Text>{CLEAR_QUESTION}</Text>
+                        <Group>
+                            <Button
+                                color="red"
+                                loading={clear.isPending}
+                                onClick={() => clear.mutate()}
+                            >
+                                Clear
+                            </Button>
+                            <Button onClick={() => setIsConfirmingClear(false)} variant="default">
+                                Cancel
+                            </Button>
+                        </Group>
+                    </>
+                )}
                 {save.error && (
                     <Alert color="red" role="alert">
                         {saveErrorMessage}
+                    </Alert>
+                )}
+                {clear.error && (
+                    <Alert color="red" role="alert">
+                        {CLEAR_FAILED_MESSAGE}
                     </Alert>
                 )}
             </Stack>
@@ -371,4 +400,27 @@ function LapTimeInput({ label, onChange, value }: LapTimeInputProps) {
             w={110}
         />
     );
+}
+
+function buildRows(entries: Entry[], results: Result[]): FormRow[] {
+    return entries
+        .filter(
+            entry =>
+                entry.status === 'confirmed' || results.some(result => result.entryId === entry.id),
+        )
+        .toSorted((first, second) => first.carNumber - second.carNumber)
+        .map(entry => {
+            const result = results.find(saved => saved.entryId === entry.id);
+
+            return {
+                bestLap: formatLapTime(result?.bestLap),
+                entry,
+                finishPosition: result?.finishPosition ?? '',
+                finishStatus: result?.finishStatus ?? null,
+                lapsCompleted: result?.lapsCompleted ?? 0,
+                qualiLaps: result?.qualiLaps ?? 0,
+                raceBestLap: formatLapTime(result?.raceBestLap),
+                raceTime: formatLapTime(result?.raceTime),
+            };
+        });
 }

@@ -265,6 +265,62 @@ describe('round results', () => {
 
             expect(alert).toHaveTextContent('Only confirmed entries can have results.');
         });
+
+        it('should clear the results after confirmation', async () => {
+            let isCleared = false;
+            server.use(
+                http.delete('*/api/rounds/3/results', () => {
+                    isCleared = true;
+
+                    return new HttpResponse(null, { status: 204 });
+                }),
+            );
+            renderRoute(roundPath);
+
+            const button = await screen.findByRole('button', { name: 'Clear results' });
+            fireEvent.click(button);
+
+            const question = screen.getByText(/Clear every result in this round\?/);
+
+            expect(question).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            await waitFor(() => expect(isCleared).toBe(true));
+
+            const status = await screen.findByLabelText('Status, car 7');
+
+            await waitFor(() => expect(status).toHaveValue(''));
+
+            expect(screen.queryByLabelText('Status, car 9')).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Clear results' })).not.toBeInTheDocument();
+        });
+
+        it('should not offer to clear a round with no results', async () => {
+            mockResults([]);
+            renderRoute(roundPath);
+
+            await screen.findByRole('button', { name: 'Save results' });
+
+            expect(screen.queryByRole('button', { name: 'Clear results' })).not.toBeInTheDocument();
+        });
+
+        it('should say so when clearing fails', async () => {
+            server.use(
+                http.delete('*/api/rounds/3/results', () =>
+                    HttpResponse.json({ error: 'Internal error' }, { status: 500 }),
+                ),
+            );
+            renderRoute(roundPath);
+
+            const button = await screen.findByRole('button', { name: 'Clear results' });
+            fireEvent.click(button);
+            fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+            const alert = await screen.findByRole('alert');
+
+            expect(alert).toHaveTextContent("The results couldn't be cleared.");
+        });
     });
 
     describe('results table', () => {
@@ -279,6 +335,7 @@ describe('round results', () => {
             expect(screen.getByText('DNF')).toBeInTheDocument();
             expect(screen.queryByLabelText('Status, car 7')).not.toBeInTheDocument();
             expect(screen.queryByRole('button', { name: 'Save results' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Clear results' })).not.toBeInTheDocument();
         });
 
         it('should say so when the round has no results', async () => {
