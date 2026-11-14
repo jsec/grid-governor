@@ -6,10 +6,13 @@ import { useState } from 'react';
 
 import { AnchorLink } from '../../../components/anchor-link';
 import { RoundForm, type RoundFormValues } from '../../../components/round-form';
+import { RoundResults } from '../../../components/round-results';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { formatRoundStart } from '../../../lib/round-start';
+import { entryListQuery } from '../../../queries/entries';
 import { leagueRolesQuery } from '../../../queries/leagues';
+import { resultListQuery } from '../../../queries/results';
 import { roundListQuery } from '../../../queries/rounds';
 import { seasonQuery } from '../../../queries/seasons';
 
@@ -19,6 +22,8 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId_/rounds/
         const [season, roundList] = await Promise.all([
             queryClient.query({ ...seasonQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...roundListQuery(seasonId), staleTime: 'static' }),
+            queryClient.query({ ...entryListQuery(seasonId), staleTime: 'static' }),
+            queryClient.query({ ...resultListQuery(roundId), staleTime: 'static' }),
         ]);
 
         const isSeasonRound = roundList.rounds.some(round => round.id === roundId);
@@ -37,6 +42,12 @@ function RoundRoute() {
     const {
         data: { rounds },
     } = useSuspenseQuery(roundListQuery(seasonId));
+    const {
+        data: { entries },
+    } = useSuspenseQuery(entryListQuery(seasonId));
+    const {
+        data: { results },
+    } = useSuspenseQuery(resultListQuery(roundId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(season.leagueId));
     const queryClient = useQueryClient();
     const navigate = useNavigate();
@@ -69,6 +80,7 @@ function RoundRoute() {
     }
 
     const hasUpdatePermission = hasLeaguePermission(roles, { round: ['update'] });
+    const hasResultPermission = hasLeaguePermission(roles, { result: ['update'] });
     const isLastRound = round.id === rounds.at(-1)?.id;
     const isDeleteConflict =
         deletion.error instanceof HTTPError && deletion.error.response.status === 409;
@@ -108,6 +120,13 @@ function RoundRoute() {
                         />
                     </Stack>
                 )}
+                <RoundResults
+                    entries={entries}
+                    hasUpdatePermission={hasResultPermission}
+                    results={results}
+                    roundId={roundId}
+                    seasonId={seasonId}
+                />
                 {hasUpdatePermission && isLastRound && (
                     <Stack align="flex-start">
                         {isConfirmingDelete && (

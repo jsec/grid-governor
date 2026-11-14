@@ -4,6 +4,7 @@ import {
     entrySchema,
     leagueRolesSchema,
     leagueSchema,
+    resultSchema,
     roundSchema,
     seasonSchema,
 } from '@grid-governor/core/schemas';
@@ -89,6 +90,10 @@ export function mockMemberRole(role: string) {
     );
 }
 
+export function mockResults(results: z.infer<typeof resultSchema>[]) {
+    server.use(http.get('*/api/rounds/:roundId/results', () => HttpResponse.json({ results })));
+}
+
 export function mockRounds(rounds: z.infer<typeof roundSchema>[]) {
     server.use(http.get('*/api/seasons/7/rounds', () => HttpResponse.json({ rounds })));
 }
@@ -126,6 +131,28 @@ export function mockSession(email?: string) {
             });
         }),
     );
+}
+
+export function resultFixture(overrides: Partial<z.infer<typeof resultSchema>> = {}) {
+    return resultSchema.parse({
+        bestLap: 89_456,
+        carNumber: 7,
+        displayName: 'Dee Driver',
+        editedAt: '2026-11-08T06:00:00.000Z',
+        entryId: '11',
+        fastestLapPoints: 0,
+        finishPosition: 1,
+        finishStatus: 'classified',
+        lapsCompleted: 20,
+        polePoints: 0,
+        positionPoints: 25,
+        qualiLaps: 4,
+        raceBestLap: 91_002,
+        raceTime: 1_850_300,
+        source: 'manual',
+        totalPoints: 25,
+        ...overrides,
+    });
 }
 
 export function roundFixture(overrides: Partial<z.infer<typeof roundSchema>> = {}) {

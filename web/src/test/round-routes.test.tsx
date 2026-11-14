@@ -6,6 +6,7 @@ import {
     leagueFixture,
     mockEntries,
     mockLeagueRoles,
+    mockResults,
     mockRounds,
     mockSession,
     roundFixture,
@@ -35,6 +36,7 @@ describe('round routes', () => {
         );
         mockSession('member@example.com');
         mockEntries([]);
+        mockResults([]);
     });
 
     describe('season route rounds', () => {
