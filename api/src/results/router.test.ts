@@ -1,4 +1,4 @@
-import { resultListSchema } from '@grid-governor/core/schemas';
+import { resultListSchema, standingListSchema } from '@grid-governor/core/schemas';
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,6 +25,7 @@ describe('round result routes', () => {
     let b: string;
     let c: string;
     let path: string;
+    let roundId: string;
     let seasonId: string;
     let request: (options: TestRequest) => Promise<Response>;
 
@@ -67,7 +68,8 @@ describe('round result routes', () => {
             .returning('roundId')
             .executeTakeFirstOrThrow();
 
-        path = `/api/rounds/${round.roundId}/results`;
+        roundId = round.roundId;
+        path = `/api/rounds/${roundId}/results`;
 
         [a, b, c] = await insertEntries(seasonId, ['sim-a', 'sim-b', 'sim-c']);
 
@@ -144,6 +146,46 @@ describe('round result routes', () => {
             .set({ status: 'withdrawn' })
             .where('entryId', '=', entryId)
             .execute();
+    }
+
+    async function insertRound(ordinal: number) {
+        const round = await fixture.db
+            .insertInto('round')
+            .values({ ordinal, seasonId, track: 'Monza' })
+            .returning('roundId')
+            .executeTakeFirstOrThrow();
+
+        return round.roundId;
+    }
+
+    async function insertResults(
+        resultRoundId: string,
+        rows: { entryId: string; finishPosition: number | null; positionPoints: number }[],
+    ) {
+        await fixture.db
+            .insertInto('result')
+            .values(
+                rows.map(row => ({
+                    entryId: row.entryId,
+                    finishPosition: row.finishPosition,
+                    finishStatus: row.finishPosition === null ? 'dnf' : 'classified',
+                    positionPoints: row.positionPoints,
+                    roundId: resultRoundId,
+                    seasonId,
+                })),
+            )
+            .execute();
+    }
+
+    async function standings() {
+        const response = await request({
+            email: 'driver@example.test',
+            method: 'GET',
+            path: `/api/seasons/${seasonId}/standings`,
+        });
+        const body = await response.json();
+
+        return standingListSchema.parse(body).standings;
     }
 
     describe('PUT /api/rounds/:roundId/results', () => {
@@ -514,6 +556,95 @@ describe('round result routes', () => {
             const response = await request({
                 email: 'global-admin@example.test',
                 method: 'DELETE',
+            });
+
+            expect(response.status).toBe(404);
+        });
+    });
+
+    describe('GET /api/seasons/:seasonId/standings', () => {
+        it('should score a missed round as 0 and drop it', async () => {
+            await fixture.db.updateTable('season').set({ dropWorst: 1 }).execute();
+            const secondRoundId = await insertRound(2);
+            await insertResults(roundId, [
+                { entryId: a, finishPosition: 1, positionPoints: 25 },
+                { entryId: b, finishPosition: 2, positionPoints: 18 },
+            ]);
+            await insertResults(secondRoundId, [
+                { entryId: a, finishPosition: 1, positionPoints: 25 },
+            ]);
+
+            const result = await standings();
+
+            expect(result).toMatchObject([
+                { carNumber: 1, displayName: 'sim-a', entryId: a, place: 1, points: 25 },
+                { entryId: b, place: 2, points: 18 },
+                { entryId: c, place: 3, points: 0 },
+            ]);
+        });
+
+        it('should drop nothing until more than dropWorst rounds have results', async () => {
+            await fixture.db.updateTable('season').set({ dropWorst: 2 }).execute();
+            const secondRoundId = await insertRound(2);
+            const thirdRoundId = await insertRound(3);
+            await insertResults(roundId, [{ entryId: a, finishPosition: 1, positionPoints: 25 }]);
+            await insertResults(secondRoundId, [
+                { entryId: a, finishPosition: 2, positionPoints: 18 },
+            ]);
+
+            const twoRounds = await standings();
+
+            await insertResults(thirdRoundId, [
+                { entryId: a, finishPosition: 3, positionPoints: 15 },
+            ]);
+
+            const threeRounds = await standings();
+
+            expect(twoRounds[0]).toMatchObject({ entryId: a, points: 43 });
+            expect(threeRounds[0]).toMatchObject({ entryId: a, points: 25 });
+        });
+
+        it('should break a points tie by countback and share a place when still tied', async () => {
+            const secondRoundId = await insertRound(2);
+            await insertResults(roundId, [
+                { entryId: a, finishPosition: 1, positionPoints: 20 },
+                { entryId: b, finishPosition: 2, positionPoints: 20 },
+                { entryId: c, finishPosition: 3, positionPoints: 20 },
+            ]);
+            await insertResults(secondRoundId, [
+                { entryId: a, finishPosition: 3, positionPoints: 20 },
+                { entryId: b, finishPosition: 2, positionPoints: 20 },
+                { entryId: c, finishPosition: 1, positionPoints: 20 },
+            ]);
+
+            const result = await standings();
+
+            expect(result).toMatchObject([
+                { place: 1, points: 40 },
+                { place: 1, points: 40 },
+                { entryId: b, place: 3, points: 40 },
+            ]);
+        });
+
+        it('should list a withdrawn entry with a result and leave out one without', async () => {
+            await insertResults(roundId, [{ entryId: b, finishPosition: 1, positionPoints: 25 }]);
+            await withdraw(b);
+            await withdraw(c);
+
+            const result = await standings();
+
+            expect(result).toMatchObject([
+                { entryId: b, place: 1, points: 25 },
+                { entryId: a, place: 2, points: 0 },
+            ]);
+            expect(result).toHaveLength(2);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await request({
+                email: 'global-admin@example.test',
+                method: 'GET',
+                path: `/api/seasons/${seasonId}/standings`,
             });
 
             expect(response.status).toBe(404);

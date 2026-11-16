@@ -79,3 +79,15 @@ export const resultSchema = resultRowInputSchema.extend({
 export const resultListSchema = z.object({
     results: z.array(resultSchema),
 });
+
+export const standingSchema = z.object({
+    carNumber: z.number().int(),
+    displayName: z.string(),
+    entryId: z.string(),
+    place: z.number().int(),
+    points: z.number().int(),
+});
+
+export const standingListSchema = z.object({
+    standings: z.array(standingSchema),
+});

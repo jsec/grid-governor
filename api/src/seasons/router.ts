@@ -13,6 +13,7 @@ import {
 import { createEntry, listEntries } from '../entries/service.ts';
 import { factory } from '../factory.ts';
 import { validateBody } from '../middleware/validator.ts';
+import { listStandings } from '../results/service.ts';
 import { createRound, listRounds } from '../rounds/service.ts';
 import { getSeason, updateSeason } from './service.ts';
 
@@ -87,6 +88,18 @@ export const seasonRouter = (db: Kysely<DB>) => {
         });
 
         return ctx.json(round, 201);
+    });
+
+    router.get('/:seasonId{[0-9]+}/standings', async ctx => {
+        const seasonId = ctx.req.param('seasonId');
+
+        const leagueId = await requireSeason(db, seasonId);
+        const organizationId = await requireLeague(db, leagueId);
+        await requireMember(db, ctx.var.user.id, organizationId);
+
+        const standings = await listStandings(db, seasonId);
+
+        return ctx.json({ standings });
     });
 
     router.get('/:seasonId{[0-9]+}/entries', async ctx => {

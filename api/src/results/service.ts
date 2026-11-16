@@ -3,6 +3,7 @@ import type { ResultInput } from '@grid-governor/core/schemas';
 
 import { HTTPException } from 'hono/http-exception';
 import { type Kysely, sql } from 'kysely';
+import { isDeepStrictEqual } from 'node:util';
 
 import { type Actor, listChanges, recordAudit } from '../audit.ts';
 
@@ -25,6 +26,14 @@ type ResultSave = {
     actor: Actor;
     input: ResultInput;
     roundId: string;
+};
+
+type Standing = {
+    carNumber: number;
+    countback: number[];
+    displayName: string;
+    entryId: string;
+    points: number;
 };
 
 export const listResults = async (db: Kysely<DB>, roundId: string) =>
@@ -217,4 +226,107 @@ export const clearResults = async (tx: Kysely<DB>, { actor, roundId }: ResultCle
         targetId: roundId,
         targetType: 'round',
     });
+};
+
+export const listStandings = async (db: Kysely<DB>, seasonId: string) => {
+    const season = await db
+        .selectFrom('season')
+        .select('dropWorst')
+        .where('seasonId', '=', seasonId)
+        .executeTakeFirstOrThrow();
+
+    const entries = await db
+        .selectFrom('entry')
+        .innerJoin('driver', 'driver.driverId', 'entry.driverId')
+        .select(['driver.displayName', 'entry.carNumber', 'entry.entryId'])
+        .where('entry.seasonId', '=', seasonId)
+        .where(eb =>
+            eb.or([
+                eb('entry.status', '=', 'confirmed'),
+                eb.exists(
+                    eb
+                        .selectFrom('result')
+                        .select('result.entryId')
+                        .whereRef('result.entryId', '=', 'entry.entryId'),
+                ),
+            ]),
+        )
+        .execute();
+
+    const results = await db
+        .selectFrom('result')
+        .select(['entryId', 'finishPosition', 'roundId', 'totalPoints'])
+        .where('seasonId', '=', seasonId)
+        .execute();
+
+    const roundIds = [...new Set(results.map(result => result.roundId))];
+    const positionCount = Math.max(0, ...results.map(result => result.finishPosition ?? 0));
+    const droppedCount = roundIds.length > season.dropWorst ? season.dropWorst : 0;
+
+    const standings = entries
+        .map(entry => {
+            const entryResults = results.filter(result => result.entryId === entry.entryId);
+
+            const scores = roundIds
+                .map(
+                    roundId =>
+                        entryResults.find(result => result.roundId === roundId)?.totalPoints ?? 0,
+                )
+                .toSorted((first, second) => first - second);
+
+            const countback = Array.from(
+                { length: positionCount },
+                (_, index) =>
+                    entryResults.filter(result => result.finishPosition === index + 1).length,
+            );
+
+            return {
+                carNumber: entry.carNumber,
+                countback,
+                displayName: entry.displayName,
+                entryId: entry.entryId,
+                points: scores.slice(droppedCount).reduce((total, score) => total + score, 0),
+            };
+        })
+        .toSorted(compareStandings);
+
+    const placed = [];
+    let place = 0;
+
+    for (const [index, standing] of standings.entries()) {
+        const previous = standings[index - 1];
+        const isTied =
+            previous?.points === standing.points &&
+            isDeepStrictEqual(previous.countback, standing.countback);
+
+        if (!isTied) {
+            place = index + 1;
+        }
+
+        placed.push({
+            carNumber: standing.carNumber,
+            displayName: standing.displayName,
+            entryId: standing.entryId,
+            place,
+            points: standing.points,
+        });
+    }
+
+    return placed;
+};
+
+const compareStandings = (first: Standing, second: Standing) => {
+    if (first.points !== second.points) {
+        return second.points - first.points;
+    }
+
+    for (const [position, count] of first.countback.entries()) {
+        const otherCount = second.countback[position];
+
+        if (count !== otherCount) {
+            return otherCount - count;
+        }
+    }
+
+    return 0;
 };
