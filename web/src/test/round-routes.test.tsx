@@ -9,6 +9,7 @@ import {
     mockResults,
     mockRounds,
     mockSession,
+    mockStandings,
     roundFixture,
     seasonFixture,
     server,
@@ -35,6 +36,7 @@ describe('round routes', () => {
             http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
         );
         mockSession('member@example.com');
+        mockStandings([]);
         mockEntries([]);
         mockResults([]);
     });

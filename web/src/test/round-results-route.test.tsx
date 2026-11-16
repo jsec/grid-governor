@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -10,6 +10,7 @@ import {
     mockResults,
     mockRounds,
     mockSession,
+    mockStandings,
     resultFixture,
     roundFixture,
     seasonFixture,
@@ -83,6 +84,7 @@ describe('round results', () => {
         mockRounds([roundFixture()]);
         mockEntries(entries);
         mockResults(savedResults);
+        mockStandings([]);
     });
 
     describe('results form', () => {
@@ -197,6 +199,43 @@ describe('round results', () => {
             const points = await screen.findByText('18');
 
             expect(points).toBeInTheDocument();
+        });
+
+        it('should refresh the season standings after saving', async () => {
+            const standing = {
+                carNumber: 7,
+                displayName: 'Dee Driver',
+                entryId: '11',
+                place: 1,
+            };
+            let points = 0;
+            server.use(
+                http.get('*/api/seasons/7/standings', () =>
+                    HttpResponse.json({ standings: [{ ...standing, points }] }),
+                ),
+                http.put('*/api/rounds/3/results', () => {
+                    points = 25;
+
+                    return HttpResponse.json({ results: savedResults });
+                }),
+            );
+            const router = renderRoute('/seasons/7');
+
+            await screen.findByRole('table', { name: 'Standings' });
+            await router.navigate({
+                params: { roundId: '3', seasonId: '7' },
+                to: '/seasons/$seasonId/rounds/$roundId',
+            });
+
+            const button = await screen.findByRole('button', { name: 'Save results' });
+            fireEvent.click(button);
+
+            await waitFor(() => expect(points).toBe(25));
+            await router.navigate({ params: { seasonId: '7' }, to: '/seasons/$seasonId' });
+
+            const table = await screen.findByRole('table', { name: 'Standings' });
+
+            await waitFor(() => expect(within(table).getByText('25')).toBeInTheDocument());
         });
 
         it('should show an error for a badly typed time and send nothing', async () => {

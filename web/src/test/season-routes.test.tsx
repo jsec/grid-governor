@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -9,6 +9,7 @@ import {
     mockRounds,
     mockSeasons,
     mockSession,
+    mockStandings,
     seasonFixture,
     server,
 } from './msw';
@@ -25,6 +26,7 @@ describe('season routes', () => {
     beforeEach(() => {
         server.use(http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())));
         mockSession('member@example.com');
+        mockStandings([]);
         mockEntries([]);
         mockRounds([]);
     });
@@ -209,6 +211,49 @@ describe('season routes', () => {
             expect(screen.getByText('iRacing')).toBeInTheDocument();
             expect(screen.getByText('End of season')).toBeInTheDocument();
             expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+        });
+
+        it('should show standings in the order the API gives', async () => {
+            mockLeagueRoles({ leagueRoles: [], organizationRole: 'member' });
+            mockSeason();
+            mockStandings([
+                {
+                    carNumber: 7,
+                    displayName: 'Dee Driver',
+                    entryId: '11',
+                    place: 1,
+                    points: 25,
+                },
+                {
+                    carNumber: 2,
+                    displayName: 'Max Driver',
+                    entryId: '12',
+                    place: 1,
+                    points: 25,
+                },
+            ]);
+            renderRoute(seasonPath);
+
+            const table = await screen.findByRole('table', { name: 'Standings' });
+            const rows = within(table)
+                .getAllByRole('row')
+                .map(row => row.textContent);
+
+            expect(rows).toStrictEqual([
+                'PlaceCarDriverPoints',
+                '17Dee Driver25',
+                '12Max Driver25',
+            ]);
+        });
+
+        it('should say so when the season has no results', async () => {
+            mockLeagueRoles({ leagueRoles: [], organizationRole: 'member' });
+            mockSeason();
+            renderRoute(seasonPath);
+
+            const emptyMessage = await screen.findByText('No results yet.');
+
+            expect(emptyMessage).toBeInTheDocument();
         });
 
         it('should save every field as a manager', async () => {

@@ -7,6 +7,7 @@ import { AnchorLink } from '../../../components/anchor-link';
 import { RoundForm, type RoundFormValues } from '../../../components/round-form';
 import { SeasonEntries } from '../../../components/season-entries';
 import { SeasonForm, type SeasonFormValues } from '../../../components/season-form';
+import { SeasonStandings } from '../../../components/season-standings';
 import { api } from '../../../lib/api';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { PLATFORM_LABELS } from '../../../lib/platforms';
@@ -15,6 +16,7 @@ import { entryListQuery } from '../../../queries/entries';
 import { leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { roundListQuery } from '../../../queries/rounds';
 import { seasonListQuery, seasonQuery } from '../../../queries/seasons';
+import { standingListQuery } from '../../../queries/standings';
 
 const UPDATE_CONFLICT_MESSAGE =
     'That name is taken in this league, or the platform ' +
@@ -32,6 +34,7 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId')({
             queryClient.query({ ...seasonQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...roundListQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...entryListQuery(seasonId), staleTime: 'static' }),
+            queryClient.query({ ...standingListQuery(seasonId), staleTime: 'static' }),
         ]);
 
         await Promise.all([
@@ -76,6 +79,9 @@ function SeasonRoute() {
     const {
         data: { entries },
     } = useSuspenseQuery(entryListQuery(seasonId));
+    const {
+        data: { standings },
+    } = useSuspenseQuery(standingListQuery(seasonId));
     const { data: league } = useSuspenseQuery(leagueQuery(season.leagueId));
     const { data: roles } = useSuspenseQuery(leagueRolesQuery(season.leagueId));
     const queryClient = useQueryClient();
@@ -134,6 +140,7 @@ function SeasonRoute() {
                         </Table.Tr>
                     </Table.Tbody>
                 </Table>
+                <SeasonStandings standings={standings} />
                 <Title order={2}>Rounds</Title>
                 {rounds.length === 0 && <Text>No rounds yet.</Text>}
                 {rounds.length > 0 && (

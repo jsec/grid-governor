@@ -12,6 +12,7 @@ import {
     mockLeagueRoles,
     mockRounds,
     mockSession,
+    mockStandings,
     seasonFixture,
     server,
 } from './msw';
@@ -67,6 +68,7 @@ describe('season route entries', () => {
             http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
         );
         mockSession('member@example.com');
+        mockStandings([]);
         mockRounds([]);
         mockEntries([]);
         mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });

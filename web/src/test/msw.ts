@@ -7,6 +7,7 @@ import {
     resultSchema,
     roundSchema,
     seasonSchema,
+    type standingSchema,
 } from '@grid-governor/core/schemas';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -100,6 +101,10 @@ export function mockRounds(rounds: z.infer<typeof roundSchema>[]) {
 
 export function mockSeasons(seasons: z.infer<typeof seasonSchema>[]) {
     server.use(http.get('*/api/leagues/1/seasons', () => HttpResponse.json({ seasons })));
+}
+
+export function mockStandings(standings: z.infer<typeof standingSchema>[]) {
+    server.use(http.get('*/api/seasons/7/standings', () => HttpResponse.json({ standings })));
 }
 
 export function mockSession(email?: string) {
