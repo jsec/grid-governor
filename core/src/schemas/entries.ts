@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { displayNameSchema, driverSchema, simIdSchema } from './drivers.ts';
 
-const DATABASE_ID = /^[0-9]+$/;
+export const databaseIdSchema = z.string().regex(/^[0-9]+$/);
 
 const carNumberSchema = z.number().int().min(0).max(999);
 
@@ -26,7 +26,7 @@ export const entryListSchema = z.object({
 export const entryInputSchema = z.union([
     z.object({
         carNumber: carNumberSchema,
-        driverId: z.string().regex(DATABASE_ID),
+        driverId: databaseIdSchema,
     }),
     z.object({
         carNumber: carNumberSchema,

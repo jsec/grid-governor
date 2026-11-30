@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const DATABASE_ID = /^[0-9]+$/;
+import { databaseIdSchema } from './entries.ts';
 
 const lapCountSchema = z.number().int().nonnegative();
 const timeSchema = z.number().int().positive().nullable();
@@ -11,7 +11,7 @@ export type FinishStatus = z.infer<typeof finishStatusSchema>;
 
 export const resultRowInputSchema = z.object({
     bestLap: timeSchema,
-    entryId: z.string().regex(DATABASE_ID),
+    entryId: databaseIdSchema,
     finishPosition: z.number().int().min(1).nullable(),
     finishStatus: finishStatusSchema,
     lapsCompleted: lapCountSchema,
