@@ -1,11 +1,7 @@
 import type { SubmitEvent } from 'react';
 import type { z } from 'zod';
 
-import {
-    errorBodySchema,
-    grantLeagueRoleSchema,
-    type leagueRoleSchema,
-} from '@grid-governor/core/schemas';
+import { grantLeagueRoleSchema, type leagueRoleSchema } from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -24,6 +20,7 @@ import { HTTPError } from 'ky';
 import { authClient } from '../../../auth-client';
 import { AnchorLink } from '../../../components/anchor-link';
 import { api } from '../../../lib/api';
+import { readErrorBody } from '../../../lib/forms';
 import { leagueMembershipListQuery, leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { memberListQuery } from '../../../queries/organizations';
 
@@ -85,13 +82,11 @@ function LeagueStaffRoute() {
         onSuccess: refreshStaff,
     });
 
-    const grantError = errorBodySchema.safeParse(
-        grant.error instanceof HTTPError ? grant.error.data : null,
-    );
+    const grantError = readErrorBody(grant.error);
     const isDuplicate = grant.error instanceof HTTPError && grant.error.response.status === 409;
     const grantMessage = isDuplicate
         ? 'That member already has that role.'
-        : (grantError.data?.error ?? grant.error?.message);
+        : (grantError?.error ?? grant.error?.message);
 
     const submitGrant = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();

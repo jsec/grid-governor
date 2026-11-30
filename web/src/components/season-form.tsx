@@ -1,8 +1,4 @@
-import {
-    errorBodySchema,
-    platformSchema,
-    type seasonInputSchema,
-} from '@grid-governor/core/schemas';
+import { platformSchema, type seasonInputSchema } from '@grid-governor/core/schemas';
 import {
     Alert,
     Button,
@@ -18,15 +14,8 @@ import { HTTPError } from 'ky';
 import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
+import { optionalNumberSchema, readErrorBody } from '../lib/forms';
 import { PLATFORM_LABELS } from '../lib/platforms';
-
-const optionalNumber = z.string().transform(value => {
-    if (value === '') {
-        return null;
-    }
-
-    return Number(value);
-});
 
 const PLATFORM_OPTIONS = Object.entries(PLATFORM_LABELS).map(([value, label]) => ({
     label,
@@ -35,7 +24,7 @@ const PLATFORM_OPTIONS = Object.entries(PLATFORM_LABELS).map(([value, label]) =>
 
 const seasonFormSchema = z.object({
     dropWorst: z.coerce.number(),
-    expiryRounds: optionalNumber,
+    expiryRounds: optionalNumberSchema,
     fastestLapBonus: z.coerce.number(),
     name: z.string(),
     platform: platformSchema,
@@ -68,13 +57,13 @@ export function SeasonForm({
 }: SeasonFormProps) {
     const [positionCount, setPositionCount] = useState(season.pointsScheme.length);
 
-    const errorBody = errorBodySchema.safeParse(error instanceof HTTPError ? error.data : null);
-    const issues = errorBody.data?.issues ?? [];
+    const errorBody = readErrorBody(error);
+    const issues = errorBody?.issues ?? [];
     const fieldError = (field: keyof SeasonFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
 
     const isConflict = error instanceof HTTPError && error.response.status === 409;
-    const errorMessage = isConflict ? conflictMessage : (errorBody.data?.error ?? error?.message);
+    const errorMessage = isConflict ? conflictMessage : (errorBody?.error ?? error?.message);
 
     const isPlatformLocked = isScoringLocked || hasEntries;
     const lockMessage = isScoringLocked

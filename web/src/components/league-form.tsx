@@ -1,29 +1,18 @@
+import type { leagueSchema, updateLeagueSchema } from '@grid-governor/core/schemas';
 import type { SubmitEvent } from 'react';
 
-import {
-    errorBodySchema,
-    type leagueSchema,
-    type updateLeagueSchema,
-} from '@grid-governor/core/schemas';
 import { Alert, Button, NumberInput, Stack, TextInput } from '@mantine/core';
-import { HTTPError } from 'ky';
 import { z } from 'zod';
 
-const optionalNumber = z.string().transform(value => {
-    if (value === '') {
-        return null;
-    }
-
-    return Number(value);
-});
+import { optionalNumberSchema, readErrorBody } from '../lib/forms';
 
 const DEFAULT_RULING_SLA_HOURS = 24;
 
 const leagueFormSchema = z.object({
-    banLengthRounds: optionalNumber,
+    banLengthRounds: optionalNumberSchema,
     name: z.string(),
     rulingSlaHours: z.coerce.number(),
-    suspensionThresholdPoints: optionalNumber,
+    suspensionThresholdPoints: optionalNumberSchema,
 });
 
 export type LeagueFormValues = z.input<typeof updateLeagueSchema>;
@@ -37,8 +26,8 @@ type LeagueFormProps = {
 };
 
 export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: LeagueFormProps) {
-    const errorBody = errorBodySchema.safeParse(error instanceof HTTPError ? error.data : null);
-    const issues = errorBody.data?.issues ?? [];
+    const errorBody = readErrorBody(error);
+    const issues = errorBody?.issues ?? [];
     const fieldError = (field: keyof LeagueFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
 
@@ -91,7 +80,7 @@ export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: 
                 />
                 {error && issues.length === 0 && (
                     <Alert color="red" role="alert">
-                        {errorBody.data?.error ?? error.message}
+                        {errorBody?.error ?? error.message}
                     </Alert>
                 )}
                 <Button loading={isPending} type="submit">

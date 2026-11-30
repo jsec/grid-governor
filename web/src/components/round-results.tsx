@@ -1,6 +1,5 @@
 import {
     type entrySchema,
-    errorBodySchema,
     type FinishStatus,
     finishStatusSchema,
     importResponseSchema,
@@ -31,6 +30,7 @@ import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
+import { readErrorBody } from '../lib/forms';
 import { formatLapTime, lapTimeTextSchema } from '../lib/lap-time';
 import { resultListQuery } from '../queries/results';
 import { seasonQuery } from '../queries/seasons';
@@ -240,21 +240,19 @@ function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsF
         },
     });
 
-    const errorBody = errorBodySchema.safeParse(
-        save.error instanceof HTTPError ? save.error.data : null,
-    );
+    const errorBody = readErrorBody(save.error);
     const isConflict = save.error instanceof HTTPError && save.error.response.status === 409;
-    const issueMessage = errorBody.data?.issues.map(issue => issue.message).join(' ');
+    const issueMessage = errorBody?.issues.map(issue => issue.message).join(' ');
     const saveErrorMessage = isConflict ? CONFLICT_MESSAGE : issueMessage || SAVE_FAILED_MESSAGE;
 
     const importError = importFile.error instanceof HTTPError ? importFile.error : null;
-    const importErrorBody = errorBodySchema.safeParse(importError?.data);
+    const importErrorBody = readErrorBody(importFile.error);
 
     let importErrorMessage: string;
 
     switch (importError?.response.status) {
         case 400: {
-            importErrorMessage = importErrorBody.data?.error ?? IMPORT_FAILED_MESSAGE;
+            importErrorMessage = importErrorBody?.error ?? IMPORT_FAILED_MESSAGE;
             break;
         }
         case 413: {

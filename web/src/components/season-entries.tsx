@@ -1,12 +1,12 @@
-import {
-    type DriverRenameInput,
-    type EntryInput,
-    type EntryNumber,
-    type entrySchema,
-    type EntryStatus,
-    errorBodySchema,
-    type Platform,
+import type {
+    DriverRenameInput,
+    EntryInput,
+    EntryNumber,
+    entrySchema,
+    EntryStatus,
+    Platform,
 } from '@grid-governor/core/schemas';
+
 import {
     Alert,
     Button,
@@ -19,11 +19,11 @@ import {
     Title,
 } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HTTPError } from 'ky';
 import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
+import { readErrorBody } from '../lib/forms';
 import { PLATFORM_LABELS } from '../lib/platforms';
 import { driverLookupQuery } from '../queries/drivers';
 import { entryListQuery } from '../queries/entries';
@@ -146,10 +146,8 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
     });
 
     const driver = lookup.data;
-    const errorBody = errorBodySchema.safeParse(
-        creation.error instanceof HTTPError ? creation.error.data : null,
-    );
-    const creationErrorMessage = errorBody.data?.error ?? creation.error?.message;
+    const errorBody = readErrorBody(creation.error);
+    const creationErrorMessage = errorBody?.error ?? creation.error?.message;
     const notFoundMessage =
         `No driver has sim ID ${simId} on ${PLATFORM_LABELS[platform]}. ` +
         'Name them to add a new driver.';
@@ -294,8 +292,8 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
     });
 
     const error = numberChange.error ?? statusChange.error ?? rename.error ?? deletion.error;
-    const errorBody = errorBodySchema.safeParse(error instanceof HTTPError ? error.data : null);
-    const errorMessage = errorBody.data?.error ?? error?.message;
+    const errorBody = readErrorBody(error);
+    const errorMessage = errorBody?.error ?? error?.message;
 
     const hasActions = hasCreatePermission || hasDeletePermission;
     const isWithdrawn = entry.status === 'withdrawn';

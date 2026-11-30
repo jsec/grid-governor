@@ -1,9 +1,10 @@
+import type { roundInputSchema } from '@grid-governor/core/schemas';
 import type { SubmitEvent } from 'react';
 
-import { errorBodySchema, type roundInputSchema } from '@grid-governor/core/schemas';
 import { Alert, Button, Stack, TextInput } from '@mantine/core';
-import { HTTPError } from 'ky';
 import { z } from 'zod';
+
+import { readErrorBody } from '../lib/forms';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 const DATETIME_LOCAL_LENGTH = 16;
@@ -30,8 +31,8 @@ type RoundFormProps = {
 };
 
 export function RoundForm({ error, isPending, onSubmit, round, submitLabel }: RoundFormProps) {
-    const errorBody = errorBodySchema.safeParse(error instanceof HTTPError ? error.data : null);
-    const issues = errorBody.data?.issues ?? [];
+    const errorBody = readErrorBody(error);
+    const issues = errorBody?.issues ?? [];
     const fieldError = (field: keyof RoundFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
 
@@ -69,7 +70,7 @@ export function RoundForm({ error, isPending, onSubmit, round, submitLabel }: Ro
                 />
                 {error && issues.length === 0 && (
                     <Alert color="red" role="alert">
-                        {errorBody.data?.error ?? error.message}
+                        {errorBody?.error ?? error.message}
                     </Alert>
                 )}
                 <Button loading={isPending} type="submit">
