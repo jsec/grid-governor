@@ -34,8 +34,9 @@ export const entryRouter = (db: Kysely<DB>) => {
         return ctx.json(entry);
     });
 
-    router.post('/:entryId{[0-9]+}/withdraw', async ctx => {
+    router.post('/:entryId{[0-9]+}/:change{withdraw|reinstate}', async ctx => {
         const entryId = ctx.req.param('entryId');
+        const status = ctx.req.param('change') === 'withdraw' ? 'withdrawn' : 'confirmed';
 
         const entry = await db.transaction().execute(async tx => {
             const leagueId = await lockEntry(tx, entryId);
@@ -50,30 +51,7 @@ export const entryRouter = (db: Kysely<DB>) => {
             return setEntryStatus(tx, {
                 actor,
                 entryId,
-                status: 'withdrawn',
-            });
-        });
-
-        return ctx.json(entry);
-    });
-
-    router.post('/:entryId{[0-9]+}/reinstate', async ctx => {
-        const entryId = ctx.req.param('entryId');
-
-        const entry = await db.transaction().execute(async tx => {
-            const leagueId = await lockEntry(tx, entryId);
-
-            const actor = await requireLeaguePermission({
-                db: tx,
-                leagueId,
-                permissions: { entry: ['create'] },
-                userId: ctx.var.user.id,
-            });
-
-            return setEntryStatus(tx, {
-                actor,
-                entryId,
-                status: 'confirmed',
+                status,
             });
         });
 
