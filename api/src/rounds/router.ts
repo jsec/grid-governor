@@ -7,13 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import type { ApiConfig } from '../config/config.ts';
 
-import {
-    lockRound,
-    requireLeague,
-    requireLeaguePermission,
-    requireMember,
-    requireRound,
-} from '../auth/access.ts';
+import { lockRound, requireLeaguePermission, requireMember, requireRound } from '../auth/access.ts';
 import { factory } from '../factory.ts';
 import { validateBody, validateForm } from '../middleware/validator.ts';
 import { clearResults, draftResults, listResults, saveResults } from '../results/service.ts';
@@ -67,9 +61,8 @@ export const roundRouter = (db: Kysely<DB>, config: Pick<ApiConfig, 'IMPORT_MAX_
     router.get('/:roundId{[0-9]+}/results', async ctx => {
         const roundId = ctx.req.param('roundId');
 
-        const leagueId = await requireRound(db, roundId);
-        const organizationId = await requireLeague(db, leagueId);
-        await requireMember(db, ctx.var.user.id, organizationId);
+        const round = await requireRound(db, roundId);
+        await requireMember(db, ctx.var.user.id, round.organizationId);
 
         const results = await listResults(db, roundId);
 
@@ -131,11 +124,11 @@ export const roundRouter = (db: Kysely<DB>, config: Pick<ApiConfig, 'IMPORT_MAX_
             const roundId = ctx.req.param('roundId');
             const form = ctx.req.valid('form');
 
-            const leagueId = await requireRound(db, roundId);
+            const round = await requireRound(db, roundId);
 
             await requireLeaguePermission({
                 db,
-                leagueId,
+                leagueId: round.leagueId,
                 permissions: { result: ['update'] },
                 userId: ctx.var.user.id,
             });

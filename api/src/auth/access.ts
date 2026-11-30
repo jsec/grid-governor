@@ -124,15 +124,16 @@ export const listLeagueRoles = async (db: Kysely<DB>, leagueId: string, userId: 
 export const requireSeason = async (db: Kysely<DB>, seasonId: string) => {
     const season = await db
         .selectFrom('season')
-        .select('leagueId')
-        .where('seasonId', '=', seasonId)
+        .innerJoin('league', 'league.leagueId', 'season.leagueId')
+        .select('league.organizationId')
+        .where('season.seasonId', '=', seasonId)
         .executeTakeFirst();
 
     if (!season) {
         throw new HTTPException(404);
     }
 
-    return season.leagueId;
+    return season.organizationId;
 };
 
 export const lockSeason = async (tx: Kysely<DB>, seasonId: string) => {
@@ -170,7 +171,8 @@ export const requireRound = async (db: Kysely<DB>, roundId: string) => {
     const round = await db
         .selectFrom('round')
         .innerJoin('season', 'season.seasonId', 'round.seasonId')
-        .select('season.leagueId')
+        .innerJoin('league', 'league.leagueId', 'season.leagueId')
+        .select(['league.organizationId', 'season.leagueId'])
         .where('round.roundId', '=', roundId)
         .executeTakeFirst();
 
@@ -178,7 +180,7 @@ export const requireRound = async (db: Kysely<DB>, roundId: string) => {
         throw new HTTPException(404);
     }
 
-    return round.leagueId;
+    return round;
 };
 
 export const lockEntry = async (tx: Kysely<DB>, entryId: string) => {

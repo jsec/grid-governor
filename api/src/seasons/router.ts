@@ -5,7 +5,6 @@ import { entryInputSchema, roundInputSchema, seasonInputSchema } from '@grid-gov
 
 import {
     lockSeason,
-    requireLeague,
     requireLeaguePermission,
     requireMember,
     requireSeason,
@@ -23,8 +22,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
     router.get('/:seasonId{[0-9]+}', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const leagueId = await requireSeason(db, seasonId);
-        const organizationId = await requireLeague(db, leagueId);
+        const organizationId = await requireSeason(db, seasonId);
         await requireMember(db, ctx.var.user.id, organizationId);
 
         const season = await getSeason(db, seasonId);
@@ -58,8 +56,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
     router.get('/:seasonId{[0-9]+}/rounds', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const leagueId = await requireSeason(db, seasonId);
-        const organizationId = await requireLeague(db, leagueId);
+        const organizationId = await requireSeason(db, seasonId);
         await requireMember(db, ctx.var.user.id, organizationId);
 
         const rounds = await listRounds(db, seasonId);
@@ -93,8 +90,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
     router.get('/:seasonId{[0-9]+}/standings', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const leagueId = await requireSeason(db, seasonId);
-        const organizationId = await requireLeague(db, leagueId);
+        const organizationId = await requireSeason(db, seasonId);
         await requireMember(db, ctx.var.user.id, organizationId);
 
         const standings = await listStandings(db, seasonId);
@@ -105,8 +101,7 @@ export const seasonRouter = (db: Kysely<DB>) => {
     router.get('/:seasonId{[0-9]+}/entries', async ctx => {
         const seasonId = ctx.req.param('seasonId');
 
-        const leagueId = await requireSeason(db, seasonId);
-        const organizationId = await requireLeague(db, leagueId);
+        const organizationId = await requireSeason(db, seasonId);
         await requireMember(db, ctx.var.user.id, organizationId);
 
         const entries = await listEntries(db, seasonId);
