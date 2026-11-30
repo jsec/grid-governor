@@ -131,6 +131,7 @@ export const createTestApp = (db: Kysely<DB>) => {
     const app = createApp({
         auth,
         config: {
+            IMPORT_MAX_BYTES: 5 * 1024 * 1024,
             INVITATION_FROM_EMAIL: 'invites@example.test',
             WEB_URL: 'http://localhost:5173',
         },

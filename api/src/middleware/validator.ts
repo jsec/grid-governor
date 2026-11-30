@@ -3,8 +3,10 @@ import type { ZodType } from 'zod';
 import { errorBodySchema } from '@grid-governor/core/schemas';
 import { validator } from 'hono/validator';
 
+type ValidationTarget = 'form' | 'json' | 'query';
+
 const validate =
-    (target: 'json' | 'query') =>
+    (target: ValidationTarget) =>
     <Schema extends ZodType>(schema: Schema) =>
         validator(target, (value, ctx) => {
             const parsed = schema.safeParse(value);
@@ -23,3 +25,4 @@ const validate =
 
 export const validateBody = validate('json');
 export const validateQuery = validate('query');
+export const validateForm = validate('form');

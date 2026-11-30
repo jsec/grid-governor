@@ -1,11 +1,12 @@
 import type { DB } from '@grid-governor/core/db/types';
-import type { ResultInput } from '@grid-governor/core/schemas';
+import type { ImportSession, ResultInput } from '@grid-governor/core/schemas';
 
 import { HTTPException } from 'hono/http-exception';
 import { type Kysely, sql } from 'kysely';
 import { isDeepStrictEqual } from 'node:util';
 
 import { type Actor, listChanges, recordAudit } from '../audit.ts';
+import { parseAccFile } from './import/acc.ts';
 
 const resultFields = [
     'bestLap',
@@ -26,6 +27,12 @@ type ResultSave = {
     actor: Actor;
     input: ResultInput;
     roundId: string;
+};
+
+type DraftResult = {
+    roundId: string;
+    session: ImportSession;
+    text: string;
 };
 
 type Standing = {
@@ -329,4 +336,81 @@ const compareStandings = (first: Standing, second: Standing) => {
     }
 
     return 0;
+};
+
+export const draftResults = async (db: Kysely<DB>, { roundId, session, text }: DraftResult) => {
+    const round = await db
+        .selectFrom('round')
+        .innerJoin('season', 'season.seasonId', 'round.seasonId')
+        .select(['season.platform', 'season.seasonId'])
+        .where('round.roundId', '=', roundId)
+        .executeTakeFirstOrThrow();
+
+    if (round.platform !== 'acc') {
+        throw new HTTPException(400, {
+            message: `Importing ${round.platform} files isn't implemented`,
+        });
+    }
+
+    const rows = parseAccFile(session, text);
+
+    const entries = await db
+        .selectFrom('entry')
+        .innerJoin('driver', 'driver.driverId', 'entry.driverId')
+        .select(['driver.simId', 'entry.entryId'])
+        .where('entry.seasonId', '=', round.seasonId)
+        .where('entry.status', '=', 'confirmed')
+        .execute();
+
+    const draft: ResultInput['results'] = [];
+    const unmatched = [];
+    let position = 0;
+
+    for (const row of rows) {
+        const entry = entries.find(candidate => row.simIds.includes(candidate.simId));
+
+        if (!entry) {
+            unmatched.push({
+                carNumber: row.carNumber,
+                name: row.name,
+                simIds: row.simIds,
+            });
+
+            continue;
+        }
+
+        if (session === 'qualifying') {
+            draft.push({
+                bestLap: row.bestLap,
+                entryId: entry.entryId,
+                finishPosition: null,
+                finishStatus: 'dns',
+                lapsCompleted: 0,
+                qualiLaps: row.laps,
+                raceBestLap: null,
+                raceTime: null,
+            });
+
+            continue;
+        }
+
+        const isClassified = row.status === 'classified';
+
+        if (isClassified) {
+            position += 1;
+        }
+
+        draft.push({
+            bestLap: null,
+            entryId: entry.entryId,
+            finishPosition: isClassified ? position : null,
+            finishStatus: row.status,
+            lapsCompleted: row.laps,
+            qualiLaps: 0,
+            raceBestLap: row.bestLap,
+            raceTime: row.totalTime,
+        });
+    }
+
+    return { draft, unmatched };
 };

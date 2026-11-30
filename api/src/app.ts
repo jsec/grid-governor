@@ -40,7 +40,7 @@ const CONSTRAINT_MESSAGES = new Map([
 
 type AppDependencies = {
     auth: Auth;
-    config: Pick<ApiConfig, 'INVITATION_FROM_EMAIL' | 'WEB_URL'>;
+    config: Pick<ApiConfig, 'INVITATION_FROM_EMAIL' | 'WEB_URL' | 'IMPORT_MAX_BYTES'>;
     db: Kysely<DB>;
     emails: Pick<Resend['emails'], 'send'>;
     logger: Logger;
@@ -76,7 +76,7 @@ export const createApp = ({ auth, config, db, emails, logger }: AppDependencies)
     app.route('/api/leagues', leagueRouter(db));
     app.route('/api/league-memberships', leagueMembershipRouter(db));
     app.route('/api/seasons', seasonRouter(db));
-    app.route('/api/rounds', roundRouter(db));
+    app.route('/api/rounds', roundRouter(db, config));
 
     app.notFound(ctx => ctx.json({ error: STATUS_CODES[404] }, 404));
 

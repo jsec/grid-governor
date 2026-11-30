@@ -1,7 +1,12 @@
-import { resultListSchema, standingListSchema } from '@grid-governor/core/schemas';
+import {
+    importResponseSchema,
+    resultListSchema,
+    standingListSchema,
+} from '@grid-governor/core/schemas';
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { accFile } from '../../test/acc-files.ts';
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
 
 type Row = {
@@ -557,6 +562,250 @@ describe('round result routes', () => {
                 email: 'global-admin@example.test',
                 method: 'DELETE',
             });
+
+            expect(response.status).toBe(404);
+        });
+    });
+
+    describe('POST /api/rounds/:roundId/results/import', () => {
+        let accEntries: string[];
+        let accRoundId: string;
+        let upload: (session: string, text: string, email?: string) => Promise<Response>;
+
+        beforeEach(async () => {
+            const { leagueId } = await fixture.db
+                .selectFrom('season')
+                .select('leagueId')
+                .executeTakeFirstOrThrow();
+
+            const accSeason = await fixture.db
+                .insertInto('season')
+                .values({
+                    leagueId,
+                    name: '2026 ACC',
+                    platform: 'acc',
+                    pointsScheme: [25, 18, 15],
+                })
+                .returning('seasonId')
+                .executeTakeFirstOrThrow();
+
+            const accRound = await fixture.db
+                .insertInto('round')
+                .values({ ordinal: 1, seasonId: accSeason.seasonId, track: 'Spa' })
+                .returning('roundId')
+                .executeTakeFirstOrThrow();
+
+            accRoundId = accRound.roundId;
+
+            const drivers = await fixture.db
+                .insertInto('driver')
+                .values(
+                    ['1001', '1002', '1003'].map(simId => ({
+                        displayName: `Driver ${simId}`,
+                        platform: 'acc',
+                        simId,
+                    })),
+                )
+                .returning('driverId')
+                .execute();
+
+            const entries = await fixture.db
+                .insertInto('entry')
+                .values(
+                    drivers.map((driver, index) => ({
+                        carNumber: index + 1,
+                        driverId: driver.driverId,
+                        platform: 'acc',
+                        seasonId: accSeason.seasonId,
+                        status: 'confirmed',
+                    })),
+                )
+                .returning('entryId')
+                .execute();
+
+            accEntries = entries.map(entry => entry.entryId);
+
+            const { app, auth } = createTestApp(fixture.db);
+
+            upload = async (session, text, email = 'member@example.test') => {
+                const cookie = await signIn(auth, email);
+                const form = new FormData();
+
+                form.set('file', new File([text], 'results.json'));
+                form.set('session', session);
+
+                return app.request(`/api/rounds/${accRoundId}/results/import`, {
+                    body: form,
+                    headers: {
+                        cookie,
+                        origin: 'http://localhost:5173',
+                    },
+                    method: 'POST',
+                });
+            };
+        });
+
+        it('should draft a race, number classified cars in order and list unknown cars', async () => {
+            const text = accFile('R', [
+                {
+                    bestLap: 90_000,
+                    carNumber: 1,
+                    laps: 20,
+                    steamIds: ['1001'],
+                    totalTime: 1_800_000,
+                },
+                { bestLap: 92_000, carNumber: 2, laps: 10, steamIds: ['1002'] },
+                {
+                    bestLap: 91_000,
+                    carNumber: 3,
+                    laps: 19,
+                    steamIds: ['1003'],
+                    totalTime: 1_805_000,
+                },
+                { carNumber: 99, laps: 20, steamIds: ['9999'], totalTime: 1_790_000 },
+            ]);
+
+            const response = await upload('race', text);
+            const body = await response.json();
+
+            const rows = await fixture.db.selectFrom('result').select('entryId').execute();
+
+            expect(response.status).toBe(200);
+            expect(importResponseSchema.parse(body)).toStrictEqual({
+                draft: [
+                    {
+                        bestLap: null,
+                        entryId: accEntries[0],
+                        finishPosition: 1,
+                        finishStatus: 'classified',
+                        lapsCompleted: 20,
+                        qualiLaps: 0,
+                        raceBestLap: 90_000,
+                        raceTime: 1_800_000,
+                    },
+                    {
+                        bestLap: null,
+                        entryId: accEntries[1],
+                        finishPosition: null,
+                        finishStatus: 'dnf',
+                        lapsCompleted: 10,
+                        qualiLaps: 0,
+                        raceBestLap: 92_000,
+                        raceTime: null,
+                    },
+                    {
+                        bestLap: null,
+                        entryId: accEntries[2],
+                        finishPosition: 2,
+                        finishStatus: 'classified',
+                        lapsCompleted: 19,
+                        qualiLaps: 0,
+                        raceBestLap: 91_000,
+                        raceTime: 1_805_000,
+                    },
+                ],
+                unmatched: [{ carNumber: 99, name: 'Driver 9999', simIds: ['9999'] }],
+            });
+            expect(rows).toStrictEqual([]);
+        });
+
+        it('should draft qualifying laps with the race columns empty', async () => {
+            const text = accFile('Q', [
+                { bestLap: 89_500, carNumber: 1, laps: 6, steamIds: ['1001'] },
+            ]);
+
+            const response = await upload('qualifying', text);
+            const body = await response.json();
+
+            expect(importResponseSchema.parse(body).draft).toStrictEqual([
+                {
+                    bestLap: 89_500,
+                    entryId: accEntries[0],
+                    finishPosition: null,
+                    finishStatus: 'dns',
+                    lapsCompleted: 0,
+                    qualiLaps: 6,
+                    raceBestLap: null,
+                    raceTime: null,
+                },
+            ]);
+        });
+
+        it('should match a shared car by any of its drivers', async () => {
+            const text = accFile('Q', [
+                { bestLap: 89_500, carNumber: 1, laps: 6, steamIds: ['5555', '1002'] },
+            ]);
+
+            const response = await upload('qualifying', text);
+            const body = await response.json();
+
+            expect(importResponseSchema.parse(body).draft).toMatchObject([
+                { entryId: accEntries[1] },
+            ]);
+        });
+
+        it('should list a withdrawn entry as unmatched', async () => {
+            await withdraw(accEntries[0]);
+
+            const text = accFile('Q', [
+                { bestLap: 89_500, carNumber: 1, laps: 6, steamIds: ['1001'] },
+            ]);
+
+            const response = await upload('qualifying', text);
+            const body = await response.json();
+
+            expect(importResponseSchema.parse(body)).toMatchObject({
+                draft: [],
+                unmatched: [{ simIds: ['1001'] }],
+            });
+        });
+
+        it('should respond 400 to a qualifying file uploaded as a race', async () => {
+            const response = await upload('race', accFile('Q', []));
+            const body = await response.json();
+
+            expect(response.status).toBe(400);
+            expect(body).toStrictEqual({ error: "This isn't a race file" });
+        });
+
+        it('should respond 400 for a season on a platform without an importer', async () => {
+            const { app, auth } = createTestApp(fixture.db);
+            const cookie = await signIn(auth, 'member@example.test');
+            const form = new FormData();
+
+            form.set('file', new File([accFile('R', [])], 'results.json'));
+            form.set('session', 'race');
+
+            const response = await app.request(`${path}/import`, {
+                body: form,
+                headers: {
+                    cookie,
+                    origin: 'http://localhost:5173',
+                },
+                method: 'POST',
+            });
+            const body = await response.json();
+
+            expect(response.status).toBe(400);
+            expect(body).toStrictEqual({ error: "Importing iracing files isn't implemented" });
+        });
+
+        it('should respond 413 to a file over the size limit', async () => {
+            const text = 'x'.repeat(5 * 1024 * 1024 + 1);
+
+            const response = await upload('race', text);
+
+            expect(response.status).toBe(413);
+        });
+
+        it('should respond 403 to a steward', async () => {
+            const response = await upload('race', accFile('R', []), 'driver@example.test');
+
+            expect(response.status).toBe(403);
+        });
+
+        it('should respond 404 to a global admin who is not a member', async () => {
+            const response = await upload('race', accFile('R', []), 'global-admin@example.test');
 
             expect(response.status).toBe(404);
         });

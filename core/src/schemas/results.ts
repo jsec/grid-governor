@@ -91,3 +91,23 @@ export const standingSchema = z.object({
 export const standingListSchema = z.object({
     standings: z.array(standingSchema),
 });
+
+export const importSessionSchema = z.enum(['qualifying', 'race']);
+
+export type ImportSession = z.infer<typeof importSessionSchema>;
+
+export const importFormSchema = z.object({
+    file: z.instanceof(File),
+    session: importSessionSchema,
+});
+
+export const unmatchedRowSchema = z.object({
+    carNumber: z.number().int().nullable(),
+    name: z.string(),
+    simIds: z.array(z.string()),
+});
+
+export const importResponseSchema = z.object({
+    draft: z.array(resultRowInputSchema),
+    unmatched: z.array(unmatchedRowSchema),
+});

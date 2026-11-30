@@ -1,7 +1,11 @@
 import type { DB } from '@grid-governor/core/db/types';
 import type { Kysely } from 'kysely';
 
-import { resultInputSchema, roundInputSchema } from '@grid-governor/core/schemas';
+import { importFormSchema, resultInputSchema, roundInputSchema } from '@grid-governor/core/schemas';
+import { bodyLimit } from 'hono/body-limit';
+import { HTTPException } from 'hono/http-exception';
+
+import type { ApiConfig } from '../config/config.ts';
 
 import {
     lockRound,
@@ -11,11 +15,11 @@ import {
     requireRound,
 } from '../auth/access.ts';
 import { factory } from '../factory.ts';
-import { validateBody } from '../middleware/validator.ts';
-import { clearResults, listResults, saveResults } from '../results/service.ts';
+import { validateBody, validateForm } from '../middleware/validator.ts';
+import { clearResults, draftResults, listResults, saveResults } from '../results/service.ts';
 import { deleteLastRound, updateRound } from './service.ts';
 
-export const roundRouter = (db: Kysely<DB>) => {
+export const roundRouter = (db: Kysely<DB>, config: Pick<ApiConfig, 'IMPORT_MAX_BYTES'>) => {
     const router = factory.createApp();
 
     router.put('/:roundId{[0-9]+}', validateBody(roundInputSchema), async ctx => {
@@ -113,6 +117,40 @@ export const roundRouter = (db: Kysely<DB>) => {
 
         return ctx.body(null, 204);
     });
+
+    router.post(
+        '/:roundId{[0-9]+}/results/import',
+        bodyLimit({
+            maxSize: config.IMPORT_MAX_BYTES,
+            onError: () => {
+                throw new HTTPException(413);
+            },
+        }),
+        validateForm(importFormSchema),
+        async ctx => {
+            const roundId = ctx.req.param('roundId');
+            const form = ctx.req.valid('form');
+
+            const leagueId = await requireRound(db, roundId);
+
+            await requireLeaguePermission({
+                db,
+                leagueId,
+                permissions: { result: ['update'] },
+                userId: ctx.var.user.id,
+            });
+
+            const text = await form.file.text();
+
+            const draft = await draftResults(db, {
+                roundId,
+                session: form.session,
+                text,
+            });
+
+            return ctx.json(draft);
+        },
+    );
 
     return router;
 };
