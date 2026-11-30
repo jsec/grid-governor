@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 import {
     entrySchema,
+    importResponseSchema,
     leagueRolesSchema,
     leagueSchema,
     resultSchema,
@@ -87,6 +88,14 @@ export function mockMemberRole(role: string) {
     server.use(
         http.get('*/api/auth/organization/get-active-member-role', () =>
             HttpResponse.json({ role }),
+        ),
+    );
+}
+
+export function mockResultImport(imported: z.input<typeof importResponseSchema>) {
+    server.use(
+        http.post('*/api/rounds/3/results/import', () =>
+            HttpResponse.json(importResponseSchema.parse(imported)),
         ),
     );
 }

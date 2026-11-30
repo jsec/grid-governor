@@ -28,6 +28,8 @@ import { PLATFORM_LABELS } from '../lib/platforms';
 import { driverLookupQuery } from '../queries/drivers';
 import { entryListQuery } from '../queries/entries';
 
+const ACC_SIM_ID_HINT = 'SteamID64, without the S';
+
 const STATUS_LABELS = {
     confirmed: 'Confirmed',
     declined: 'Declined',
@@ -194,7 +196,12 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
             <Title order={3}>Add an entry</Title>
             <form onSubmit={findDriver}>
                 <Group align="flex-end">
-                    <TextInput label="Sim ID" name="simId" required />
+                    <TextInput
+                        description={platform === 'acc' ? ACC_SIM_ID_HINT : undefined}
+                        label="Sim ID"
+                        name="simId"
+                        required
+                    />
                     <Button loading={lookup.isFetching} type="submit" variant="default">
                         Find driver
                     </Button>

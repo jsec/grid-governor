@@ -1,3 +1,4 @@
+import { importResponseSchema } from '@grid-governor/core/schemas';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import {
     leagueFixture,
     mockEntries,
     mockLeagueRoles,
+    mockResultImport,
     mockResults,
     mockRounds,
     mockSession,
@@ -73,6 +75,52 @@ const savedResults = [
         totalPoints: 0,
     }),
 ];
+
+const draftRow = {
+    bestLap: null,
+    entryId: '12',
+    finishPosition: null,
+    finishStatus: 'dns',
+    lapsCompleted: 0,
+    qualiLaps: 0,
+    raceBestLap: null,
+    raceTime: null,
+};
+
+const raceImport = importResponseSchema.parse({
+    draft: [
+        {
+            ...draftRow,
+            finishPosition: 1,
+            finishStatus: 'classified',
+            lapsCompleted: 20,
+            raceBestLap: 90_500,
+            raceTime: 1_800_000,
+        },
+    ],
+    unmatched: [
+        {
+            carNumber: 99,
+            name: 'Una Known',
+            simIds: ['76561190000000099'],
+        },
+    ],
+});
+
+const qualifyingImport = importResponseSchema.parse({
+    draft: [{ ...draftRow, bestLap: 88_250, qualiLaps: 5 }],
+    unmatched: [],
+});
+
+function chooseFile(inputName: string) {
+    const input = document.querySelector(`input[name="${inputName}"]`);
+
+    if (!input) {
+        throw new Error(`No file input named ${inputName}`);
+    }
+
+    fireEvent.change(input, { target: { files: [new File(['{}'], 'results.json')] } });
+}
 
 describe('round results', () => {
     beforeEach(() => {
@@ -359,6 +407,128 @@ describe('round results', () => {
             const alert = await screen.findByRole('alert');
 
             expect(alert).toHaveTextContent("The results couldn't be cleared.");
+        });
+    });
+
+    describe('results import', () => {
+        beforeEach(() => {
+            mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
+            server.use(
+                http.get('*/api/seasons/7', () =>
+                    HttpResponse.json(seasonFixture({ platform: 'acc' })),
+                ),
+            );
+        });
+
+        it('should fill the race columns from a race file and list unmatched cars', async () => {
+            mockResultImport(raceImport);
+            renderRoute(roundPath);
+
+            await screen.findByText('Race file');
+            chooseFile('raceFile');
+
+            const unmatchedTitle = await screen.findByText("1 row isn't in the entry list");
+
+            expect(unmatchedTitle).toBeInTheDocument();
+            expect(screen.getByText('Una Known: 76561190000000099')).toBeInTheDocument();
+            expect(screen.getByLabelText('Status, car 2')).toHaveValue('classified');
+            expect(screen.getByLabelText('Position, car 2')).toHaveValue('1');
+            expect(screen.getByLabelText('Laps, car 2')).toHaveValue('20');
+            expect(screen.getByLabelText('Race time, car 2')).toHaveValue('30:00.000');
+            expect(screen.getByLabelText('Best lap, car 2')).toHaveValue('1:30.500');
+        });
+
+        it('should keep the qualifying times when the race file is imported second', async () => {
+            mockResultImport(qualifyingImport);
+            renderRoute(roundPath);
+
+            await screen.findByText('Qualifying file');
+            chooseFile('qualifyingFile');
+
+            const qualifyingLap = screen.getByLabelText('Qualifying lap, car 2');
+
+            await waitFor(() => expect(qualifyingLap).toHaveValue('1:28.250'));
+
+            mockResultImport(raceImport);
+            chooseFile('raceFile');
+
+            const status = screen.getByLabelText('Status, car 2');
+
+            await waitFor(() => expect(status).toHaveValue('classified'));
+
+            expect(qualifyingLap).toHaveValue('1:28.250');
+            expect(screen.getByLabelText('Qualifying laps, car 2')).toHaveValue('5');
+        });
+
+        it('should save an imported draft with source import', async () => {
+            let saved: unknown;
+            mockResults([]);
+            mockResultImport(qualifyingImport);
+            server.use(
+                http.put('*/api/rounds/3/results', async ({ request }) => {
+                    saved = await request.json();
+
+                    return HttpResponse.json({ results: savedResults });
+                }),
+            );
+            renderRoute(roundPath);
+
+            await screen.findByText('Qualifying file');
+            chooseFile('qualifyingFile');
+
+            const status = screen.getByLabelText('Status, car 2');
+
+            await waitFor(() => expect(status).toHaveValue('dns'));
+
+            fireEvent.click(screen.getByRole('button', { name: 'Save results' }));
+
+            await waitFor(() => expect(saved).toBeDefined());
+
+            expect(saved).toMatchObject({
+                results: [{ bestLap: 88_250, entryId: '12', finishStatus: 'dns', qualiLaps: 5 }],
+                source: 'import',
+            });
+        });
+
+        it("should show the server's reason for rejecting a file", async () => {
+            server.use(
+                http.post('*/api/rounds/3/results/import', () =>
+                    HttpResponse.json({ error: "This isn't a race file" }, { status: 400 }),
+                ),
+            );
+            renderRoute(roundPath);
+
+            await screen.findByText('Race file');
+            chooseFile('raceFile');
+
+            const alert = await screen.findByRole('alert');
+
+            expect(alert).toHaveTextContent("This isn't a race file");
+        });
+
+        it('should say so when the file is too large', async () => {
+            server.use(
+                http.post('*/api/rounds/3/results/import', () =>
+                    HttpResponse.json({ error: 'Payload Too Large' }, { status: 413 }),
+                ),
+            );
+            renderRoute(roundPath);
+
+            await screen.findByText('Race file');
+            chooseFile('raceFile');
+
+            const alert = await screen.findByRole('alert');
+
+            expect(alert).toHaveTextContent('The file is too large to import.');
+        });
+
+        it('should not offer an import on a platform without an importer', async () => {
+            server.use(http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())));
+            renderRoute(roundPath);
+
+            await screen.findByRole('button', { name: 'Save results' });
+
+            expect(screen.queryByText('Race file')).not.toBeInTheDocument();
         });
     });
 

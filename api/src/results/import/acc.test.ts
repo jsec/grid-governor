@@ -60,6 +60,19 @@ describe('parseAccFile', () => {
         });
     });
 
+    describe('aborted sessions', () => {
+        it('should mark every car dns when the leader has no laps', () => {
+            const text = accFile('R', [
+                { carNumber: 1, laps: 0, steamIds: ['1001'] },
+                { carNumber: 2, laps: 0, steamIds: ['1002'] },
+            ]);
+
+            const rows = parseAccFile('race', text);
+
+            expect(rows).toMatchObject([{ status: 'dns' }, { status: 'dns' }]);
+        });
+    });
+
     describe('rejected files', () => {
         it('should reject a qualifying file imported as a race', () => {
             const text = accFile('Q', []);

@@ -110,6 +110,19 @@ describe('season route entries', () => {
     });
 
     describe('add form', () => {
+        it('should explain the sim ID on an ACC season', async () => {
+            server.use(
+                http.get('*/api/seasons/7', () =>
+                    HttpResponse.json(seasonFixture({ platform: 'acc' })),
+                ),
+            );
+            renderRoute(seasonPath);
+
+            const hint = await screen.findByText('SteamID64, without the S');
+
+            expect(hint).toBeInTheDocument();
+        });
+
         it('should look up the sim ID on the season platform and add the driver', async () => {
             const searches = mockDriverLookup(entryFixture().driver);
             let created: unknown;
