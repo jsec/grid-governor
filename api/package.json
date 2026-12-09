@@ -19,6 +19,7 @@
     "@opentelemetry/instrumentation-pg": "^0.75.0",
     "@opentelemetry/instrumentation-pino": "^0.69.0",
     "@opentelemetry/sdk-node": "^0.223.0",
+    "fast-xml-parser": "^5.12.1",
     "hono": "^4.11.11",
     "kysely": "^0.29.5",
     "resend": "^6.30.0",

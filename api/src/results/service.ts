@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { type Actor, listChanges, recordAudit } from '../audit.ts';
 import { parseAccFile } from './import/acc.ts';
+import { parseLmuFile } from './import/lmu.ts';
 
 const resultFields = [
     'bestLap',
@@ -346,18 +347,28 @@ export const draftResults = async (db: Kysely<DB>, { roundId, session, text }: D
         .where('round.roundId', '=', roundId)
         .executeTakeFirstOrThrow();
 
-    if (round.platform !== 'acc') {
-        throw new HTTPException(400, {
-            message: `Importing ${round.platform} files isn't implemented`,
-        });
-    }
+    let rows: ReturnType<typeof parseAccFile>;
 
-    const rows = parseAccFile(session, text);
+    switch (round.platform) {
+        case 'acc': {
+            rows = parseAccFile(session, text);
+            break;
+        }
+        case 'lmu': {
+            rows = parseLmuFile(session, text);
+            break;
+        }
+        default: {
+            throw new HTTPException(400, {
+                message: `Importing ${round.platform} files isn't implemented`,
+            });
+        }
+    }
 
     const entries = await db
         .selectFrom('entry')
         .innerJoin('driver', 'driver.driverId', 'entry.driverId')
-        .select(['driver.simId', 'entry.entryId'])
+        .select(['driver.simId', 'entry.carNumber', 'entry.entryId'])
         .where('entry.seasonId', '=', round.seasonId)
         .where('entry.status', '=', 'confirmed')
         .execute();
@@ -367,7 +378,13 @@ export const draftResults = async (db: Kysely<DB>, { roundId, session, text }: D
     let position = 0;
 
     for (const row of rows) {
-        const entry = entries.find(candidate => row.simIds.includes(candidate.simId));
+        const hasSimIds = row.simIds.length > 0;
+
+        const entry = entries.find(
+            candidate =>
+                row.simIds.includes(candidate.simId) ||
+                (!hasSimIds && candidate.carNumber === row.carNumber),
+        );
 
         if (!entry) {
             unmatched.push({

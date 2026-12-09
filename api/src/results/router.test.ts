@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { accFile } from '../../test/acc-files.ts';
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
+import { lmuFile } from '../../test/lmu-files.ts';
 
 type Row = {
     bestLap?: number | null;
@@ -569,8 +570,62 @@ describe('round result routes', () => {
 
     describe('POST /api/rounds/:roundId/results/import', () => {
         let accEntries: string[];
-        let accRoundId: string;
+        let importRoundId: string;
         let upload: (session: string, text: string, email?: string) => Promise<Response>;
+
+        async function insertLmuRound() {
+            const { leagueId } = await fixture.db
+                .selectFrom('season')
+                .select('leagueId')
+                .executeTakeFirstOrThrow();
+
+            const lmuSeason = await fixture.db
+                .insertInto('season')
+                .values({
+                    leagueId,
+                    name: '2026 LMU',
+                    platform: 'lmu',
+                    pointsScheme: [25, 18, 15],
+                })
+                .returning('seasonId')
+                .executeTakeFirstOrThrow();
+
+            const lmuRound = await fixture.db
+                .insertInto('round')
+                .values({ ordinal: 1, seasonId: lmuSeason.seasonId, track: 'Le Mans' })
+                .returning('roundId')
+                .executeTakeFirstOrThrow();
+
+            importRoundId = lmuRound.roundId;
+
+            const drivers = await fixture.db
+                .insertInto('driver')
+                .values(
+                    ['501', '502'].map(simId => ({
+                        displayName: `Driver ${simId}`,
+                        platform: 'lmu',
+                        simId,
+                    })),
+                )
+                .returning('driverId')
+                .execute();
+
+            const entries = await fixture.db
+                .insertInto('entry')
+                .values(
+                    drivers.map((driver, index) => ({
+                        carNumber: index + 1,
+                        driverId: driver.driverId,
+                        platform: 'lmu',
+                        seasonId: lmuSeason.seasonId,
+                        status: 'confirmed',
+                    })),
+                )
+                .returning('entryId')
+                .execute();
+
+            return entries.map(entry => entry.entryId);
+        }
 
         beforeEach(async () => {
             const { leagueId } = await fixture.db
@@ -595,7 +650,7 @@ describe('round result routes', () => {
                 .returning('roundId')
                 .executeTakeFirstOrThrow();
 
-            accRoundId = accRound.roundId;
+            importRoundId = accRound.roundId;
 
             const drivers = await fixture.db
                 .insertInto('driver')
@@ -634,7 +689,7 @@ describe('round result routes', () => {
                 form.set('file', new File([text], 'results.json'));
                 form.set('session', session);
 
-                return app.request(`/api/rounds/${accRoundId}/results/import`, {
+                return app.request(`/api/rounds/${importRoundId}/results/import`, {
                     body: form,
                     headers: {
                         cookie,
@@ -757,6 +812,47 @@ describe('round result routes', () => {
             expect(importResponseSchema.parse(body)).toMatchObject({
                 draft: [],
                 unmatched: [{ simIds: ['1001'] }],
+            });
+        });
+
+        it('should match LMU drivers by SteamID, or by car number when the file has none', async () => {
+            const lmuEntries = await insertLmuRound();
+            const text = lmuFile('Race', [
+                {
+                    carNumber: '88',
+                    finishStatus: 'Finished Normally',
+                    finishTime: '1800.5',
+                    laps: 20,
+                    position: 1,
+                    steamId: '501',
+                },
+                {
+                    carNumber: '02',
+                    finishStatus: 'Finished Normally',
+                    finishTime: '1801',
+                    laps: 20,
+                    position: 2,
+                },
+                {
+                    carNumber: '2',
+                    finishStatus: 'Finished Normally',
+                    finishTime: '1802',
+                    laps: 20,
+                    position: 3,
+                    steamId: '999',
+                },
+            ]);
+
+            const response = await upload('race', text);
+            const body = await response.json();
+
+            expect(response.status).toBe(200);
+            expect(importResponseSchema.parse(body)).toMatchObject({
+                draft: [
+                    { entryId: lmuEntries[0], finishPosition: 1, raceTime: 1_800_500 },
+                    { entryId: lmuEntries[1], finishPosition: 2, raceTime: 1_801_000 },
+                ],
+                unmatched: [{ carNumber: 2, simIds: ['999'] }],
             });
         });
 
