@@ -2,12 +2,12 @@ import {
     type entrySchema,
     type FinishStatus,
     finishStatusSchema,
+    type importFormSchema,
     importResponseSchema,
     type ImportSession,
     type ResultInput,
     resultListSchema,
     type resultSchema,
-    type unmatchedRowSchema,
 } from '@grid-governor/core/schemas';
 import {
     Alert,
@@ -32,7 +32,7 @@ import { api } from '../lib/api';
 import { readErrorBody } from '../lib/forms';
 import { formatLapTime, lapTimeTextSchema } from '../lib/lap-time';
 import { resultListQuery } from '../queries/results';
-import { seasonQuery } from '../queries/seasons';
+import { standingListQuery } from '../queries/standings';
 
 const STATUS_LABELS = {
     classified: 'Classified',
@@ -80,14 +80,9 @@ type FormRow = {
     raceTime: string;
 };
 
-type ImportUpload = {
-    file: File;
-    session: ImportSession;
-};
+type ImportUpload = z.infer<typeof importFormSchema>;
 
 type Result = z.infer<typeof resultSchema>;
-
-type UnmatchedRow = z.infer<typeof unmatchedRowSchema>;
 
 type ResultsFormProps = {
     entries: Entry[];
@@ -168,7 +163,6 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
     const [rows, setRows] = useState(() => buildRows(entries, results));
     const [isConfirmingClear, setIsConfirmingClear] = useState(false);
     const [source, setSource] = useState<ResultInput['source']>('manual');
-    const [unmatched, setUnmatched] = useState<UnmatchedRow[]>([]);
 
     const save = useMutation({
         mutationFn: async (input: ResultInput) =>
@@ -177,7 +171,9 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
             queryClient.setQueryData(resultListQuery(roundId).queryKey, saved);
             setSource('manual');
 
-            return queryClient.invalidateQueries({ queryKey: seasonQuery(seasonId).queryKey });
+            return queryClient.invalidateQueries({
+                queryKey: standingListQuery(seasonId).queryKey,
+            });
         },
     });
 
@@ -220,7 +216,6 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
                     };
                 }),
             );
-            setUnmatched(imported.unmatched);
             setSource('import');
         },
     });
@@ -232,7 +227,9 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
             setRows(buildRows(entries, []));
             setIsConfirmingClear(false);
 
-            return queryClient.invalidateQueries({ queryKey: seasonQuery(seasonId).queryKey });
+            return queryClient.invalidateQueries({
+                queryKey: standingListQuery(seasonId).queryKey,
+            });
         },
     });
 
@@ -241,24 +238,13 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
     const issueMessage = errorBody?.issues.map(issue => issue.message).join(' ');
     const saveErrorMessage = isConflict ? CONFLICT_MESSAGE : issueMessage || SAVE_FAILED_MESSAGE;
 
-    const importError = importFile.error instanceof HTTPError ? importFile.error : null;
-    const importErrorBody = readErrorBody(importFile.error);
+    const isTooLarge =
+        importFile.error instanceof HTTPError && importFile.error.response.status === 413;
+    const importErrorMessage = isTooLarge
+        ? IMPORT_TOO_LARGE_MESSAGE
+        : (readErrorBody(importFile.error)?.error ?? IMPORT_FAILED_MESSAGE);
 
-    let importErrorMessage: string;
-
-    switch (importError?.response.status) {
-        case 400: {
-            importErrorMessage = importErrorBody?.error ?? IMPORT_FAILED_MESSAGE;
-            break;
-        }
-        case 413: {
-            importErrorMessage = IMPORT_TOO_LARGE_MESSAGE;
-            break;
-        }
-        default: {
-            importErrorMessage = IMPORT_FAILED_MESSAGE;
-        }
-    }
+    const unmatched = importFile.data?.unmatched ?? [];
 
     const unmatchedTitle =
         unmatched.length === 1
@@ -296,9 +282,14 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
     const submit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        const enteredRows = rows
-            .filter(row => row.finishStatus !== null)
-            .map(row => ({
+        const enteredRows = [];
+
+        for (const row of rows) {
+            if (row.finishStatus === null) {
+                continue;
+            }
+
+            enteredRows.push({
                 bestLap: row.bestLap,
                 entryId: row.entry.id,
                 finishPosition: row.finishStatus === 'classified' ? row.finishPosition : '',
@@ -307,7 +298,8 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
                 qualiLaps: row.qualiLaps,
                 raceBestLap: row.raceBestLap,
                 raceTime: row.raceTime,
-            }));
+            });
+        }
 
         const parsed = z.array(formRowSchema).safeParse(enteredRows);
 

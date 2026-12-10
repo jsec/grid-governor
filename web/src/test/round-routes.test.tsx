@@ -219,6 +219,7 @@ describe('round routes', () => {
         });
 
         it('should show the not-found view for an unknown round', async () => {
+            mockLeagueRoles({ leagueRoles: [], organizationRole: 'member' });
             mockRounds(twoRounds);
             renderRoute('/seasons/7/rounds/99');
 

@@ -33,12 +33,17 @@ const roleLabels = {
 export const Route = createFileRoute('/_authenticated/leagues/$leagueId_/staff')({
     component: LeagueStaffRoute,
     loader: async ({ context: { queryClient }, params: { leagueId } }) => {
-        const league = await queryClient.query({ ...leagueQuery(leagueId), staleTime: 'static' });
-
         await Promise.all([
             queryClient.query({ ...leagueMembershipListQuery(leagueId), staleTime: 'static' }),
             queryClient.query({ ...leagueRolesQuery(leagueId), staleTime: 'static' }),
-            queryClient.query({ ...memberListQuery(league.organizationId), staleTime: 'static' }),
+            queryClient
+                .query({ ...leagueQuery(leagueId), staleTime: 'static' })
+                .then(async league =>
+                    queryClient.query({
+                        ...memberListQuery(league.organizationId),
+                        staleTime: 'static',
+                    }),
+                ),
         ]);
     },
 });

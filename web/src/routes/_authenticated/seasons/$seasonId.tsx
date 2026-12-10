@@ -30,16 +30,21 @@ const NEW_ROUND_VALUES = {
 export const Route = createFileRoute('/_authenticated/seasons/$seasonId')({
     component: SeasonRoute,
     loader: async ({ context: { queryClient }, params: { seasonId } }) => {
-        const [season] = await Promise.all([
-            queryClient.query({ ...seasonQuery(seasonId), staleTime: 'static' }),
+        await Promise.all([
+            queryClient
+                .query({ ...seasonQuery(seasonId), staleTime: 'static' })
+                .then(async season =>
+                    Promise.all([
+                        queryClient.query({ ...leagueQuery(season.leagueId), staleTime: 'static' }),
+                        queryClient.query({
+                            ...leagueRolesQuery(season.leagueId),
+                            staleTime: 'static',
+                        }),
+                    ]),
+                ),
             queryClient.query({ ...roundListQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...entryListQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...standingListQuery(seasonId), staleTime: 'static' }),
-        ]);
-
-        await Promise.all([
-            queryClient.query({ ...leagueQuery(season.leagueId), staleTime: 'static' }),
-            queryClient.query({ ...leagueRolesQuery(season.leagueId), staleTime: 'static' }),
         ]);
     },
 });

@@ -19,8 +19,15 @@ import { seasonQuery } from '../../../queries/seasons';
 export const Route = createFileRoute('/_authenticated/seasons/$seasonId_/rounds/$roundId')({
     component: RoundRoute,
     loader: async ({ context: { queryClient }, params: { roundId, seasonId } }) => {
-        const [season, roundList] = await Promise.all([
-            queryClient.query({ ...seasonQuery(seasonId), staleTime: 'static' }),
+        const [, roundList] = await Promise.all([
+            queryClient
+                .query({ ...seasonQuery(seasonId), staleTime: 'static' })
+                .then(async season =>
+                    queryClient.query({
+                        ...leagueRolesQuery(season.leagueId),
+                        staleTime: 'static',
+                    }),
+                ),
             queryClient.query({ ...roundListQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...entryListQuery(seasonId), staleTime: 'static' }),
             queryClient.query({ ...resultListQuery(roundId), staleTime: 'static' }),
@@ -31,8 +38,6 @@ export const Route = createFileRoute('/_authenticated/seasons/$seasonId_/rounds/
         if (!isSeasonRound) {
             throw notFound();
         }
-
-        await queryClient.query({ ...leagueRolesQuery(season.leagueId), staleTime: 'static' });
     },
 });
 

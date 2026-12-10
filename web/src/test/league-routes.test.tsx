@@ -31,6 +31,7 @@ function mockLeagueList(names: string[]) {
 }
 
 function mockLeagueListError(status: number) {
+    mockMemberRole('member');
     server.use(
         http.get('*/api/organizations/org-1/leagues', () =>
             HttpResponse.json({ error: 'Failed' }, { status }),
