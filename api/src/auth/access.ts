@@ -47,9 +47,7 @@ export const requirePermission = async ({
 }: PermissionCheck): Promise<OrganizationActor> => {
     const role = await requireMember(db, userId, organizationId);
 
-    const { success: isAuthorized } = roles[role].authorize(permissions);
-
-    if (!isAuthorized) {
+    if (!roles[role].authorize(permissions).success) {
         throw new HTTPException(403);
     }
 
@@ -80,18 +78,20 @@ export const requireLeaguePermission = async ({
 
     const assignedRoles = await listLeagueRoles(db, leagueId, userId);
 
-    for (const role of assignedRoles) {
-        if (leagueRoles[role].authorize(permissions).success) {
-            return {
-                leagueId,
-                organizationId,
-                role,
-                userId,
-            };
-        }
+    const role = assignedRoles.find(
+        assignedRole => leagueRoles[assignedRole].authorize(permissions).success,
+    );
+
+    if (!role) {
+        throw new HTTPException(403);
     }
 
-    throw new HTTPException(403);
+    return {
+        leagueId,
+        organizationId,
+        role,
+        userId,
+    };
 };
 
 export const requireLeague = async (db: Kysely<DB>, leagueId: string) => {

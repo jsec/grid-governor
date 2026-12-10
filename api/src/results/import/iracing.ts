@@ -63,31 +63,28 @@ export const parseIracingFile = (session: ImportSession, text: string) => {
         throw new HTTPException(400, { message: `This isn't a ${session} file` });
     }
 
-    const results = iracingSession.results.map(result => {
-        if ('team_id' in result) {
-            throw new HTTPException(400, { message: "Team events can't be imported" });
-        }
+    return iracingSession.results
+        .map(result => {
+            if ('team_id' in result) {
+                throw new HTTPException(400, { message: "Team events can't be imported" });
+            }
 
-        return result;
-    });
+            return result;
+        })
+        .toSorted((first, second) => first.finish_position - second.finish_position)
+        .map(result => {
+            const hasBestLap = result.best_lap_time !== IRACING_NO_LAP;
 
-    const sortedResults = results.toSorted(
-        (first, second) => first.finish_position - second.finish_position,
-    );
-
-    return sortedResults.map(result => {
-        const hasBestLap = result.best_lap_time !== IRACING_NO_LAP;
-
-        return {
-            bestLap: hasBestLap
-                ? Math.round(result.best_lap_time / IRACING_TIME_UNITS_PER_MS)
-                : null,
-            carNumber: result.livery.car_number,
-            laps: result.laps_complete,
-            name: result.display_name,
-            simIds: [String(result.cust_id)],
-            status: IRACING_FINISH_STATUSES[result.reason_out] ?? 'dnf',
-            totalTime: null,
-        };
-    });
+            return {
+                bestLap: hasBestLap
+                    ? Math.round(result.best_lap_time / IRACING_TIME_UNITS_PER_MS)
+                    : null,
+                carNumber: result.livery.car_number,
+                laps: result.laps_complete,
+                name: result.display_name,
+                simIds: [String(result.cust_id)],
+                status: IRACING_FINISH_STATUSES[result.reason_out] ?? 'dnf',
+                totalTime: null,
+            };
+        });
 };

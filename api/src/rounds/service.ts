@@ -5,7 +5,7 @@ import type { z } from 'zod';
 
 import { HTTPException } from 'hono/http-exception';
 
-import { type Actor, listChanges, recordAudit } from '../audit.ts';
+import { type Actor, listChanges, listDeletedFields, recordAudit } from '../audit.ts';
 
 const roundColumns = [
     'round.createdAt',
@@ -123,16 +123,10 @@ export const deleteLastRound = async (tx: Kysely<DB>, { actor, roundId }: RoundD
 
     await tx.deleteFrom('round').where('round.roundId', '=', roundId).execute();
 
-    const changes = deletedFields.map(field => ({
-        field,
-        from: round[field],
-        to: null,
-    }));
-
     await recordAudit(tx, {
         action: 'delete',
         actor,
-        changes,
+        changes: listDeletedFields(deletedFields, round),
         targetId: roundId,
         targetType: 'round',
     });

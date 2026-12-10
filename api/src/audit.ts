@@ -55,3 +55,20 @@ export const listChanges = <Values extends object>(
 
     return changes;
 };
+
+export const listDeletedFields = <Values extends object>(
+    fields: readonly (keyof Values)[],
+    before: Values,
+) => {
+    const changes = [];
+
+    for (const field of fields) {
+        changes.push({
+            field,
+            from: before[field],
+            to: null,
+        });
+    }
+
+    return changes;
+};

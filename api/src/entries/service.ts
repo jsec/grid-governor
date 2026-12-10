@@ -11,15 +11,9 @@ import { HTTPException } from 'hono/http-exception';
 import { type Kysely, sql } from 'kysely';
 import { jsonBuildObject } from 'kysely/helpers/postgres';
 
-import { type Actor, listChanges, recordAudit } from '../audit.ts';
+import { type Actor, listChanges, listDeletedFields, recordAudit } from '../audit.ts';
 
 const deletedFields = ['carNumber', 'driverId', 'status'] as const;
-
-type DriverChoice = {
-    actor: Actor;
-    input: EntryInput;
-    platform: Platform;
-};
 
 type DriverRename = {
     actor: Actor;
@@ -69,30 +63,6 @@ const selectEntries = (db: Kysely<DB>) =>
         ])
         .$narrowType<{ status: EntryStatus }>();
 
-const findOrCreateDriver = async (tx: Kysely<DB>, { actor, input, platform }: DriverChoice) => {
-    if ('driverId' in input) {
-        return input.driverId;
-    }
-
-    const created = await tx
-        .insertInto('driver')
-        .values({
-            ...input.driver,
-            platform,
-        })
-        .returning('driverId')
-        .executeTakeFirstOrThrow();
-
-    await recordAudit(tx, {
-        action: 'create',
-        actor,
-        targetId: created.driverId,
-        targetType: 'driver',
-    });
-
-    return created.driverId;
-};
-
 export const listEntries = async (db: Kysely<DB>, seasonId: string) =>
     selectEntries(db)
         .where('entry.seasonId', '=', seasonId)
@@ -108,11 +78,29 @@ export const createEntry = async (tx: Kysely<DB>, { actor, input, seasonId }: En
         .where('seasonId', '=', seasonId)
         .executeTakeFirstOrThrow();
 
-    const driverId = await findOrCreateDriver(tx, {
-        actor,
-        input,
-        platform: season.platform,
-    });
+    let driverId: string;
+
+    if ('driverId' in input) {
+        driverId = input.driverId;
+    } else {
+        const driver = await tx
+            .insertInto('driver')
+            .values({
+                ...input.driver,
+                platform: season.platform,
+            })
+            .returning('driverId')
+            .executeTakeFirstOrThrow();
+
+        driverId = driver.driverId;
+
+        await recordAudit(tx, {
+            action: 'create',
+            actor,
+            targetId: driverId,
+            targetType: 'driver',
+        });
+    }
 
     const created = await tx
         .insertInto('entry')
@@ -157,7 +145,7 @@ export const updateEntry = async (tx: Kysely<DB>, { actor, entryId, input }: Ent
         targetType: 'entry',
     });
 
-    return selectEntries(tx).where('entry.entryId', '=', entryId).executeTakeFirstOrThrow();
+    return { ...current, ...input };
 };
 
 export const setEntryStatus = async (
@@ -168,7 +156,9 @@ export const setEntryStatus = async (
         .where('entry.entryId', '=', entryId)
         .executeTakeFirstOrThrow();
 
-    if (current.status === status) {
+    const changes = listChanges<{ status: EntryStatus }>(['status'], current, { status });
+
+    if (changes.length === 0) {
         return current;
     }
 
@@ -177,18 +167,12 @@ export const setEntryStatus = async (
     await recordAudit(tx, {
         action: 'update',
         actor,
-        changes: [
-            {
-                field: 'status',
-                from: current.status,
-                to: status,
-            },
-        ],
+        changes,
         targetId: entryId,
         targetType: 'entry',
     });
 
-    return selectEntries(tx).where('entry.entryId', '=', entryId).executeTakeFirstOrThrow();
+    return { ...current, status };
 };
 
 export const renameDriver = async (tx: Kysely<DB>, { actor, entryId, input }: DriverRename) => {
@@ -243,16 +227,10 @@ export const deleteEntry = async (tx: Kysely<DB>, { actor, entryId }: EntryDelet
 
     await tx.deleteFrom('entry').where('entryId', '=', entryId).execute();
 
-    const changes = deletedFields.map(field => ({
-        field,
-        from: entry[field],
-        to: null,
-    }));
-
     await recordAudit(tx, {
         action: 'delete',
         actor,
-        changes,
+        changes: listDeletedFields(deletedFields, entry),
         targetId: entryId,
         targetType: 'entry',
     });

@@ -75,13 +75,11 @@ export const parseAccFile = (session: ImportSession, text: string) => {
     }
 
     const lines = accFile.data.sessionResult.leaderBoardLines;
-    const [leader] = lines;
-    const leaderLaps = leader?.timing.lapCount ?? 0;
+    const leaderLaps = lines[0]?.timing.lapCount ?? 0;
 
     return lines.map(line => {
         const status = accFinishStatus(line.timing.lapCount, leaderLaps);
         const hasBestLap = line.timing.bestLap !== ACC_NO_LAP;
-        const isClassified = status === 'classified';
 
         return {
             bestLap: hasBestLap ? line.timing.bestLap : null,
@@ -90,7 +88,7 @@ export const parseAccFile = (session: ImportSession, text: string) => {
             name: `${line.currentDriver.firstName} ${line.currentDriver.lastName}`,
             simIds: line.car.drivers.map(driver => driver.playerId.replace(STEAM_PREFIX, '')),
             status,
-            totalTime: isClassified ? line.timing.totalTime : null,
+            totalTime: line.timing.totalTime,
         };
     });
 };

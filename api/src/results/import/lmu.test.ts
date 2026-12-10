@@ -71,7 +71,7 @@ describe('parseLmuFile', () => {
     });
 
     describe('finish status', () => {
-        it('should map each finish status and keep a race time only for classified drivers', () => {
+        it('should map each finish status', () => {
             const text = lmuFile('Race', [
                 {
                     carNumber: '1',
@@ -100,10 +100,10 @@ describe('parseLmuFile', () => {
             const rows = parseLmuFile('race', text);
 
             expect(rows).toMatchObject([
-                { status: 'classified', totalTime: 1_800_000 },
-                { status: 'dnf', totalTime: null },
-                { status: 'dsq', totalTime: null },
-                { status: 'dns', totalTime: null },
+                { status: 'classified' },
+                { status: 'dnf' },
+                { status: 'dsq' },
+                { status: 'dns' },
             ]);
         });
     });

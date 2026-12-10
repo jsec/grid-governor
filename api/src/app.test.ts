@@ -1,7 +1,7 @@
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestApp, seedOrganization, signIn, testPassword } from '../test/helpers.ts';
+import { createTestApp, seedOrganization, seedUsers, signIn } from '../test/helpers.ts';
 
 describe('createApp', () => {
     let fixture: TestDatabase;
@@ -55,13 +55,7 @@ describe('createApp', () => {
                 throw new Error('database error');
             });
 
-            await auth.api.createUser({
-                body: {
-                    email: 'user@example.test',
-                    name: 'User',
-                    password: testPassword,
-                },
-            });
+            await seedUsers(fixture.db, [{ email: 'user@example.test', id: 'user', name: 'User' }]);
 
             const cookie = await signIn(auth, 'user@example.test');
 
@@ -127,13 +121,7 @@ describe('createApp', () => {
 
             app.get('/api/me', ctx => ctx.json({ email: ctx.var.user.email }));
 
-            await auth.api.createUser({
-                body: {
-                    email: 'user@example.test',
-                    name: 'User',
-                    password: testPassword,
-                },
-            });
+            await seedUsers(fixture.db, [{ email: 'user@example.test', id: 'user', name: 'User' }]);
 
             const cookie = await signIn(auth, 'user@example.test');
 

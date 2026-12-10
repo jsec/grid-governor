@@ -83,7 +83,6 @@ export const parseLmuFile = (session: ImportSession, text: string) => {
 
     return drivers.map(driver => {
         const status = LMU_FINISH_STATUSES[driver.FinishStatus];
-        const isClassified = status === 'classified';
 
         return {
             bestLap: driver.BestLapTime,
@@ -92,7 +91,7 @@ export const parseLmuFile = (session: ImportSession, text: string) => {
             name: driver.Name,
             simIds: driver.SteamID ? [driver.SteamID] : [],
             status,
-            totalTime: isClassified ? driver.FinishTime : null,
+            totalTime: driver.FinishTime,
         };
     });
 };

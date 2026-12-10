@@ -133,12 +133,10 @@ export const roundRouter = (db: Kysely<DB>, config: Pick<ApiConfig, 'IMPORT_MAX_
                 userId: ctx.var.user.id,
             });
 
-            const text = await form.file.text();
-
             const draft = await draftResults(db, {
                 roundId,
                 session: form.session,
-                text,
+                text: await form.file.text(),
             });
 
             return ctx.json(draft);

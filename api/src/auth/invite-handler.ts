@@ -30,15 +30,10 @@ export const createInviteHandler =
     ({ authHandler, config, db, emails }: InviteHandlerDependencies): AuthRouteHandler =>
     // oxlint-disable-next-line complexity -- two catch blocks each name the error; split when this grows
     async (request, logger) => {
-        const url = new URL(request.url);
-
-        if (request.method !== 'POST' || url.pathname !== invitePath) {
-            return authHandler(request);
-        }
-
         const response = await authHandler(request);
+        const isInvite = request.method === 'POST' && new URL(request.url).pathname === invitePath;
 
-        if (!response.ok) {
+        if (!isInvite || !response.ok) {
             return response;
         }
 

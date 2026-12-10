@@ -1,42 +1,8 @@
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { seedOrganization, seedUsers } from '../../test/helpers.ts';
 import { requireLeaguePermission, requireMember, requirePermission } from './access.ts';
-
-const users = [
-    {
-        email: 'owner@example.test',
-        id: 'owner',
-        name: 'Owner',
-    },
-    {
-        email: 'admin@example.test',
-        id: 'admin',
-        name: 'Admin',
-    },
-    {
-        email: 'member@example.test',
-        id: 'member',
-        name: 'Member',
-    },
-    {
-        email: 'outsider@example.test',
-        id: 'outsider',
-        name: 'Outsider',
-    },
-    {
-        email: 'driver@example.test',
-        id: 'driver',
-        name: 'Driver',
-    },
-];
-
-const members = [
-    { role: 'owner', userId: 'owner' },
-    { role: 'admin', userId: 'admin' },
-    { role: 'member', userId: 'member' },
-    { role: 'member', userId: 'driver' },
-];
 
 describe('organization access checks', () => {
     let fixture: TestDatabase;
@@ -44,31 +10,10 @@ describe('organization access checks', () => {
     beforeEach(async () => {
         fixture = await createTestDatabase();
 
-        await fixture.db.insertInto('user').values(users).execute();
-
-        await fixture.db
-            .insertInto('organization')
-            .values({
-                banLengthRounds: 3,
-                id: 'grid-club',
-                name: 'Grid Club',
-                slug: 'grid-club',
-                suspensionThresholdPoints: 12,
-            })
-            .execute();
-
-        await fixture.db
-            .insertInto('member')
-            .values(
-                members.map(({ role, userId }) => ({
-                    createdAt: new Date(),
-                    id: `member-${userId}`,
-                    organizationId: 'grid-club',
-                    role,
-                    userId,
-                })),
-            )
-            .execute();
+        await seedOrganization(fixture.db);
+        await seedUsers(fixture.db, [
+            { email: 'outsider@example.test', id: 'outsider', name: 'Outsider' },
+        ]);
     });
 
     afterEach(async () => {

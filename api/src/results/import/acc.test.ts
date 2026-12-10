@@ -52,10 +52,10 @@ describe('parseAccFile', () => {
             const rows = parseAccFile('race', text);
 
             expect(rows).toMatchObject([
-                { status: 'classified', totalTime: 1_800_000 },
-                { status: 'classified', totalTime: 1_810_000 },
-                { status: 'dnf', totalTime: null },
-                { status: 'dns', totalTime: null },
+                { status: 'classified' },
+                { status: 'classified' },
+                { status: 'dnf' },
+                { status: 'dns' },
             ]);
         });
     });

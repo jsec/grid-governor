@@ -3,7 +3,6 @@ import type { ImportSession, Platform, ResultInput } from '@grid-governor/core/s
 
 import { HTTPException } from 'hono/http-exception';
 import { type Kysely, sql } from 'kysely';
-import { isDeepStrictEqual } from 'node:util';
 
 import { type Actor, listChanges, recordAudit } from '../audit.ts';
 import { parseAccFile } from './import/acc.ts';
@@ -244,35 +243,35 @@ export const clearResults = async (tx: Kysely<DB>, { actor, roundId }: ResultCle
 };
 
 export const listStandings = async (db: Kysely<DB>, seasonId: string) => {
-    const season = await db
-        .selectFrom('season')
-        .select('dropWorst')
-        .where('seasonId', '=', seasonId)
-        .executeTakeFirstOrThrow();
-
-    const entries = await db
-        .selectFrom('entry')
-        .innerJoin('driver', 'driver.driverId', 'entry.driverId')
-        .select(['driver.displayName', 'entry.carNumber', 'entry.entryId'])
-        .where('entry.seasonId', '=', seasonId)
-        .where(eb =>
-            eb.or([
-                eb('entry.status', '=', 'confirmed'),
-                eb.exists(
-                    eb
-                        .selectFrom('result')
-                        .select('result.entryId')
-                        .whereRef('result.entryId', '=', 'entry.entryId'),
-                ),
-            ]),
-        )
-        .execute();
-
-    const results = await db
-        .selectFrom('result')
-        .select(['entryId', 'finishPosition', 'roundId', 'totalPoints'])
-        .where('seasonId', '=', seasonId)
-        .execute();
+    const [season, entries, results] = await Promise.all([
+        db
+            .selectFrom('season')
+            .select('dropWorst')
+            .where('seasonId', '=', seasonId)
+            .executeTakeFirstOrThrow(),
+        db
+            .selectFrom('entry')
+            .innerJoin('driver', 'driver.driverId', 'entry.driverId')
+            .select(['driver.displayName', 'entry.carNumber', 'entry.entryId'])
+            .where('entry.seasonId', '=', seasonId)
+            .where(eb =>
+                eb.or([
+                    eb('entry.status', '=', 'confirmed'),
+                    eb.exists(
+                        eb
+                            .selectFrom('result')
+                            .select('result.entryId')
+                            .whereRef('result.entryId', '=', 'entry.entryId'),
+                    ),
+                ]),
+            )
+            .execute(),
+        db
+            .selectFrom('result')
+            .select(['entryId', 'finishPosition', 'roundId', 'totalPoints'])
+            .where('seasonId', '=', seasonId)
+            .execute(),
+    ]);
 
     const roundIds = [...new Set(results.map(result => result.roundId))];
     const positionCount = Math.max(0, ...results.map(result => result.finishPosition ?? 0));
@@ -310,9 +309,7 @@ export const listStandings = async (db: Kysely<DB>, seasonId: string) => {
 
     for (const [index, standing] of standings.entries()) {
         const previous = standings[index - 1];
-        const isTied =
-            previous?.points === standing.points &&
-            isDeepStrictEqual(previous.countback, standing.countback);
+        const isTied = previous !== undefined && compareStandings(previous, standing) === 0;
 
         if (!isTied) {
             place = index + 1;
@@ -417,7 +414,7 @@ export const draftResults = async (db: Kysely<DB>, { roundId, session, text }: D
             lapsCompleted: row.laps,
             qualiLaps: 0,
             raceBestLap: row.bestLap,
-            raceTime: row.totalTime,
+            raceTime: isClassified ? row.totalTime : null,
         });
     }
 

@@ -1,4 +1,4 @@
-import type { Auth, AuthHandler } from '@grid-governor/core/auth';
+import type { Auth } from '@grid-governor/core/auth';
 import type { CreateEmailOptions } from 'resend';
 
 import { createTestDatabase, type TestDatabase } from '@grid-governor/core/testing/database';
@@ -78,7 +78,6 @@ function regularUserInvitation(organizationId: string) {
 describe('Better Auth organization integration', () => {
     let auth: Auth;
     let fixture: TestDatabase;
-    let handler: AuthHandler;
     let inviteHandler: AuthRouteHandler;
     let sent: CreateEmailOptions[];
 
@@ -88,13 +87,12 @@ describe('Better Auth organization integration', () => {
         await seedUsers(fixture.db, users);
 
         auth = createTestAuth(fixture.db);
-        handler = auth.handler;
 
         const recorded = recordEmails();
         sent = recorded.sent;
 
         inviteHandler = createInviteHandler({
-            authHandler: handler,
+            authHandler: auth.handler,
             config: emailConfig,
             db: fixture.db,
             emails: recorded.emails,
@@ -108,7 +106,7 @@ describe('Better Auth organization integration', () => {
     async function createOrganization() {
         const cookie = await signIn(auth, 'admin@example.test');
 
-        const response = await handler(post('/organization/create', organizationBody, cookie));
+        const response = await auth.handler(post('/organization/create', organizationBody, cookie));
         const body = await response.json();
 
         expect(response.status).toBe(200);
@@ -151,7 +149,7 @@ describe('Better Auth organization integration', () => {
     });
 
     it('should reject public sign-up', async () => {
-        const response = await handler(
+        const response = await auth.handler(
             post('/sign-up/email', {
                 email: 'new@example.test',
                 name: 'New',
@@ -170,7 +168,7 @@ describe('Better Auth organization integration', () => {
     });
 
     it('should reject signed-out organization creation that names a creator', async () => {
-        const response = await handler(
+        const response = await auth.handler(
             post('/organization/create', {
                 ...organizationBody,
                 userId: 'global-admin',
@@ -183,7 +181,7 @@ describe('Better Auth organization integration', () => {
     it('should reject organization creation by regular users', async () => {
         const cookie = await signIn(auth, 'regular@example.test');
 
-        const response = await handler(post('/organization/create', organizationBody, cookie));
+        const response = await auth.handler(post('/organization/create', organizationBody, cookie));
 
         expect(response.status).toBe(403);
     });
@@ -191,7 +189,7 @@ describe('Better Auth organization integration', () => {
     it('should reject organizations without a ban length and suspension threshold', async () => {
         const cookie = await signIn(auth, 'admin@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             post('/organization/create', { name: 'Club', slug: 'club' }, cookie),
         );
 
@@ -213,7 +211,7 @@ describe('Better Auth organization integration', () => {
     it('should reject duplicate organization slugs', async () => {
         const { cookie } = await createOrganization();
 
-        const response = await handler(post('/organization/create', organizationBody, cookie));
+        const response = await auth.handler(post('/organization/create', organizationBody, cookie));
 
         expect(response.status).toBe(400);
     });
@@ -221,7 +219,9 @@ describe('Better Auth organization integration', () => {
     it('should not delete organizations', async () => {
         const { cookie, organizationId } = await createOrganization();
 
-        const response = await handler(post('/organization/delete', { organizationId }, cookie));
+        const response = await auth.handler(
+            post('/organization/delete', { organizationId }, cookie),
+        );
 
         const organizations = await fixture.db
             .selectFrom('organization')
@@ -270,7 +270,7 @@ describe('Better Auth organization integration', () => {
     it('should keep a pending invitation after failed delivery and resend it', async () => {
         const { cookie, organizationId } = await createOrganization();
         const failingHandler = createInviteHandler({
-            authHandler: handler,
+            authHandler: auth.handler,
             config: emailConfig,
             db: fixture.db,
             emails: failingEmails(new Error('Provider failed')),
@@ -317,7 +317,7 @@ describe('Better Auth organization integration', () => {
         const { invitationId } = await createInvitation();
         const cookie = await signIn(auth, 'regular@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             get(`/organization/get-invitation?id=${invitationId}`, cookie),
         );
         const body = await response.json();
@@ -337,7 +337,7 @@ describe('Better Auth organization integration', () => {
         const { invitationId } = await createInvitation();
         const cookie = await signIn(auth, 'other-admin@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             get(`/organization/get-invitation?id=${invitationId}`, cookie),
         );
 
@@ -348,7 +348,7 @@ describe('Better Auth organization integration', () => {
         const { invitationId } = await createInvitation();
         const cookie = await signIn(auth, 'other-admin@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             post('/organization/accept-invitation', { invitationId }, cookie),
         );
 
@@ -359,7 +359,7 @@ describe('Better Auth organization integration', () => {
         const { invitationId, organizationId } = await createInvitation();
         const cookie = await signIn(auth, 'regular@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             post('/organization/accept-invitation', { invitationId }, cookie),
         );
 
@@ -379,7 +379,7 @@ describe('Better Auth organization integration', () => {
         const { invitationId, organizationId } = await createInvitation();
         const cookie = await signIn(auth, 'admin@example.test');
 
-        const response = await handler(
+        const response = await auth.handler(
             get(`/organization/get-full-organization?organizationId=${organizationId}`, cookie),
         );
         const body = await response.json();

@@ -58,13 +58,6 @@ describe('league membership routes', () => {
         return membershipId;
     }
 
-    async function auditEntries() {
-        return fixture.db
-            .selectFrom('auditEntry')
-            .select(['action', 'actorRole', 'actorUserId', 'targetType'])
-            .execute();
-    }
-
     describe('DELETE /api/league-memberships/:membershipId', () => {
         it('should revoke the grant and record it', async () => {
             const membershipId = await grant('member', 'steward');
@@ -80,7 +73,10 @@ describe('league membership routes', () => {
                 .where('membershipId', '=', membershipId)
                 .executeTakeFirstOrThrow();
 
-            const entries = await auditEntries();
+            const entries = await fixture.db
+                .selectFrom('auditEntry')
+                .select(['action', 'actorRole', 'actorUserId', 'targetType'])
+                .execute();
 
             expect(response.status).toBe(204);
             expect(membership.revokedAt).toBeInstanceOf(Date);

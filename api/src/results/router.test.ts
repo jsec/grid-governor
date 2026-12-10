@@ -701,7 +701,7 @@ describe('round result routes', () => {
             };
         });
 
-        it('should draft a race, number classified cars in order and list unknown cars', async () => {
+        it('should draft a race, number and time only classified cars, and list unknown cars', async () => {
             const text = accFile('R', [
                 {
                     bestLap: 90_000,
@@ -710,7 +710,13 @@ describe('round result routes', () => {
                     steamIds: ['1001'],
                     totalTime: 1_800_000,
                 },
-                { bestLap: 92_000, carNumber: 2, laps: 10, steamIds: ['1002'] },
+                {
+                    bestLap: 92_000,
+                    carNumber: 2,
+                    laps: 10,
+                    steamIds: ['1002'],
+                    totalTime: 1_000_000,
+                },
                 {
                     bestLap: 91_000,
                     carNumber: 3,
