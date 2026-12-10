@@ -1,13 +1,13 @@
 import { Alert, Button, Container, Group, Stack, Table, Text, Title } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
-import { HTTPError } from 'ky';
 import { useState } from 'react';
 
 import { AnchorLink } from '../../../components/anchor-link';
 import { RoundForm, type RoundFormValues } from '../../../components/round-form';
 import { RoundResults } from '../../../components/round-results';
 import { api } from '../../../lib/api';
+import { errorMessage } from '../../../lib/forms';
 import { hasLeaguePermission } from '../../../lib/league-permission';
 import { formatRoundStart } from '../../../lib/round-start';
 import { entryListQuery } from '../../../queries/entries';
@@ -87,11 +87,9 @@ function RoundRoute() {
     const hasUpdatePermission = hasLeaguePermission(roles, { round: ['update'] });
     const hasResultPermission = hasLeaguePermission(roles, { result: ['update'] });
     const isLastRound = round.id === rounds.at(-1)?.id;
-    const isDeleteConflict =
-        deletion.error instanceof HTTPError && deletion.error.response.status === 409;
-    const deletionErrorMessage = isDeleteConflict
-        ? "This round has results, incidents or bans and can't be deleted."
-        : "The round couldn't be deleted.";
+    const deletionErrorMessage = errorMessage(deletion.error, "The round couldn't be deleted.", {
+        409: "This round has results, incidents or bans and can't be deleted.",
+    });
     const deletionQuestion = `Delete Round ${round.ordinal} at ${round.track}? It can't be undone.`;
 
     return (

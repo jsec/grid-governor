@@ -39,7 +39,9 @@ describe('sign-in route', () => {
         fireEvent.change(emailField, {
             target: { value: 'member@example.com' },
         });
-        fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'secret' } });
+        fireEvent.change(screen.getByLabelText(/password/i, { selector: 'input' }), {
+            target: { value: 'secret' },
+        });
         fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/invitations/invite-123'));

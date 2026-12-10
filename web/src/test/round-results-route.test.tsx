@@ -5,17 +5,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
     entryFixture,
-    leagueFixture,
     mockEntries,
+    mockLeague,
     mockLeagueRoles,
     mockResultImport,
     mockResults,
     mockRounds,
+    mockSeason,
     mockSession,
     mockStandings,
     resultFixture,
     roundFixture,
-    seasonFixture,
     server,
 } from './msw';
 import { renderRoute } from './render-route';
@@ -124,10 +124,8 @@ function chooseFile(inputName: string) {
 
 describe('round results', () => {
     beforeEach(() => {
-        server.use(
-            http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())),
-            http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
-        );
+        mockLeague();
+        mockSeason();
         mockSession('member@example.com');
         mockRounds([roundFixture()]);
         mockEntries(entries);
@@ -413,11 +411,7 @@ describe('round results', () => {
     describe('results import', () => {
         beforeEach(() => {
             mockLeagueRoles({ leagueRoles: ['manager'], organizationRole: 'member' });
-            server.use(
-                http.get('*/api/seasons/7', () =>
-                    HttpResponse.json(seasonFixture({ platform: 'acc' })),
-                ),
-            );
+            mockSeason({ platform: 'acc' });
         });
 
         it('should fill the race columns from a race file and list unmatched cars', async () => {
@@ -523,11 +517,7 @@ describe('round results', () => {
         });
 
         it('should offer an import on an LMU season and list a driver with no SteamID by car', async () => {
-            server.use(
-                http.get('*/api/seasons/7', () =>
-                    HttpResponse.json(seasonFixture({ platform: 'lmu' })),
-                ),
-            );
+            mockSeason({ platform: 'lmu' });
             mockResultImport({
                 draft: [],
                 unmatched: [{ carNumber: 4, name: 'Lou Mans', simIds: [] }],
@@ -543,7 +533,7 @@ describe('round results', () => {
         });
 
         it('should offer an import on an iRacing season', async () => {
-            server.use(http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())));
+            mockSeason();
             renderRoute(roundPath);
 
             const raceFile = await screen.findByText('Race file');

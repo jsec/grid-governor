@@ -3,15 +3,15 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
-    leagueFixture,
     mockEntries,
+    mockLeague,
     mockLeagueRoles,
     mockResults,
     mockRounds,
+    mockSeason,
     mockSession,
     mockStandings,
     roundFixture,
-    seasonFixture,
     server,
 } from './msw';
 import { renderRoute } from './render-route';
@@ -31,10 +31,8 @@ const twoRounds = [
 
 describe('round routes', () => {
     beforeEach(() => {
-        server.use(
-            http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())),
-            http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
-        );
+        mockLeague();
+        mockSeason();
         mockSession('member@example.com');
         mockStandings([]);
         mockEntries([]);

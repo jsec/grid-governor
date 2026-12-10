@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { leagueFixture, mockLeagueRoles, mockSession, server } from './msw';
+import { mockLeague, mockLeagueRoles, mockSession, server } from './msw';
 import { renderRoute } from './render-route';
 
 const staffPath = '/leagues/1/staff';
@@ -63,7 +63,7 @@ function mockStaff(memberships: ReturnType<typeof membership>[]) {
 
 describe('league staff route', () => {
     beforeEach(() => {
-        server.use(http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())));
+        mockLeague();
         mockMembers(members);
         mockStaff([]);
     });
@@ -136,6 +136,40 @@ describe('league staff route', () => {
         const alert = await screen.findByRole('alert');
 
         expect(alert).toHaveTextContent('That member already has that role.');
+    });
+
+    it('should show the server reason when granting fails', async () => {
+        mockSession('owner@example.com');
+        mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
+        server.use(
+            http.post('*/api/leagues/1/memberships', () =>
+                HttpResponse.json({ error: 'Pick a role.', issues: [] }, { status: 400 }),
+            ),
+        );
+        renderRoute(staffPath);
+
+        const grantRoleButton = await screen.findByRole('button', { name: 'Grant role' });
+        fireEvent.click(grantRoleButton);
+
+        const alert = await screen.findByRole('alert');
+
+        expect(alert).toHaveTextContent('Pick a role.');
+    });
+
+    it('should show a plain message when granting fails without a reason', async () => {
+        mockSession('owner@example.com');
+        mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
+        server.use(
+            http.post('*/api/leagues/1/memberships', () => new HttpResponse(null, { status: 500 })),
+        );
+        renderRoute(staffPath);
+
+        const grantRoleButton = await screen.findByRole('button', { name: 'Grant role' });
+        fireEvent.click(grantRoleButton);
+
+        const alert = await screen.findByRole('alert');
+
+        expect(alert).toHaveTextContent("The role couldn't be granted.");
     });
 
     it('should revoke a role as an admin and remove it from the list', async () => {

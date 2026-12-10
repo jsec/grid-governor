@@ -23,7 +23,7 @@ import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
-import { readErrorBody } from '../lib/forms';
+import { errorMessage } from '../lib/forms';
 import { PLATFORM_LABELS, SIM_ID_HINTS } from '../lib/platforms';
 import { driverLookupQuery } from '../queries/drivers';
 import { entryListQuery } from '../queries/entries';
@@ -144,8 +144,7 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
     });
 
     const driver = lookup.data;
-    const errorBody = readErrorBody(creation.error);
-    const creationErrorMessage = errorBody?.error ?? creation.error?.message;
+    const creationErrorMessage = errorMessage(creation.error, "The entry couldn't be added.");
     const notFoundMessage =
         `No driver has sim ID ${simId} on ${PLATFORM_LABELS[platform]}. ` +
         'Name them to add a new driver.';
@@ -290,8 +289,7 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
     });
 
     const error = numberChange.error ?? statusChange.error ?? rename.error ?? deletion.error;
-    const errorBody = readErrorBody(error);
-    const errorMessage = errorBody?.error ?? error?.message;
+    const actionErrorMessage = errorMessage(error, "The entry couldn't be updated.");
 
     const hasActions = hasCreatePermission || hasDeletePermission;
     const isWithdrawn = entry.status === 'withdrawn';
@@ -424,7 +422,7 @@ function EntryRow({ entry, hasCreatePermission, hasDeletePermission, seasonId }:
                         )}
                         {error && (
                             <Alert color="red" role="alert">
-                                {errorMessage}
+                                {actionErrorMessage}
                             </Alert>
                         )}
                     </Stack>

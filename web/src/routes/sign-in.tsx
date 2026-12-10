@@ -1,3 +1,4 @@
+import { Alert, Button, Container, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useActionState } from 'react';
 import { z } from 'zod';
@@ -48,24 +49,33 @@ function SignInRoute() {
     }, '');
 
     return (
-        <main>
-            <h1>Sign in</h1>
+        <Container py="xl" size="xs">
             <form action={submit}>
-                <label htmlFor="email">Email</label>
-                <input autoComplete="email" id="email" name="email" required type="email" />
-                <label htmlFor="password">Password</label>
-                <input
-                    autoComplete="current-password"
-                    id="password"
-                    name="password"
-                    required
-                    type="password"
-                />
-                {error && <p role="alert">{error}</p>}
-                <button disabled={isPending} type="submit">
-                    {isPending ? 'Signing in…' : 'Sign in'}
-                </button>
+                <Stack>
+                    <Title order={1}>Sign in</Title>
+                    <TextInput
+                        autoComplete="email"
+                        label="Email"
+                        name="email"
+                        required
+                        type="email"
+                    />
+                    <PasswordInput
+                        autoComplete="current-password"
+                        label="Password"
+                        name="password"
+                        required
+                    />
+                    {error && (
+                        <Alert color="red" role="alert">
+                            {error}
+                        </Alert>
+                    )}
+                    <Button loading={isPending} type="submit">
+                        Sign in
+                    </Button>
+                </Stack>
             </form>
-        </main>
+        </Container>
     );
 }

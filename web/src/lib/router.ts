@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { createRouter, isNotFound, type RouterHistory } from '@tanstack/react-router';
+import { createRouter, type RouterHistory } from '@tanstack/react-router';
 import { HTTPError } from 'ky';
 
 import { routeTree } from '../routeTree.gen';
@@ -11,10 +11,6 @@ export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             retry: (failureCount, error) => {
-                if (isNotFound(error)) {
-                    return false;
-                }
-
                 if (error instanceof HTTPError && error.response.status < 500) {
                     return false;
                 }

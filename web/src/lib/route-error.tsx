@@ -39,6 +39,10 @@ export function RouteError({ error }: ErrorComponentProps) {
         return null;
     }
 
+    if (status === 404) {
+        return <NotFound />;
+    }
+
     if (status === 403) {
         return (
             <Container py="xl">

@@ -7,10 +7,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
     entryFixture,
-    leagueFixture,
     mockEntries,
+    mockLeague,
     mockLeagueRoles,
     mockRounds,
+    mockSeason,
     mockSession,
     mockStandings,
     seasonFixture,
@@ -63,10 +64,8 @@ function mockDriverLookup(driver: null | z.infer<typeof driverSchema>) {
 
 describe('season route entries', () => {
     beforeEach(() => {
-        server.use(
-            http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())),
-            http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())),
-        );
+        mockLeague();
+        mockSeason();
         mockSession('member@example.com');
         mockStandings([]);
         mockRounds([]);
@@ -111,11 +110,7 @@ describe('season route entries', () => {
 
     describe('add form', () => {
         it('should explain the sim ID on an ACC season', async () => {
-            server.use(
-                http.get('*/api/seasons/7', () =>
-                    HttpResponse.json(seasonFixture({ platform: 'acc' })),
-                ),
-            );
+            mockSeason({ platform: 'acc' });
             renderRoute(seasonPath);
 
             const hint = await screen.findByText('SteamID64, without the S');
@@ -124,11 +119,7 @@ describe('season route entries', () => {
         });
 
         it('should explain the sim ID on an LMU season', async () => {
-            server.use(
-                http.get('*/api/seasons/7', () =>
-                    HttpResponse.json(seasonFixture({ platform: 'lmu' })),
-                ),
-            );
+            mockSeason({ platform: 'lmu' });
             renderRoute(seasonPath);
 
             const hint = await screen.findByText('SteamID64');

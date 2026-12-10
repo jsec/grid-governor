@@ -15,12 +15,11 @@ import {
 } from '@mantine/core';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { HTTPError } from 'ky';
 
 import { authClient } from '../../../auth-client';
 import { AnchorLink } from '../../../components/anchor-link';
 import { api } from '../../../lib/api';
-import { readErrorBody } from '../../../lib/forms';
+import { errorMessage } from '../../../lib/forms';
 import { leagueMembershipListQuery, leagueQuery, leagueRolesQuery } from '../../../queries/leagues';
 import { memberListQuery } from '../../../queries/organizations';
 
@@ -87,11 +86,9 @@ function LeagueStaffRoute() {
         onSuccess: refreshStaff,
     });
 
-    const grantError = readErrorBody(grant.error);
-    const isDuplicate = grant.error instanceof HTTPError && grant.error.response.status === 409;
-    const grantMessage = isDuplicate
-        ? 'That member already has that role.'
-        : (grantError?.error ?? grant.error?.message);
+    const grantMessage = errorMessage(grant.error, "The role couldn't be granted.", {
+        409: 'That member already has that role.',
+    });
 
     const submitGrant = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();

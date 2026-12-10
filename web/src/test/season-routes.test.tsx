@@ -3,10 +3,11 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
-    leagueFixture,
     mockEntries,
+    mockLeague,
     mockLeagueRoles,
     mockRounds,
+    mockSeason,
     mockSeasons,
     mockSession,
     mockStandings,
@@ -18,13 +19,9 @@ import { renderRoute } from './render-route';
 const leaguePath = '/leagues/1';
 const seasonPath = '/seasons/7';
 
-function mockSeason(overrides: Parameters<typeof seasonFixture>[0] = {}) {
-    server.use(http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture(overrides))));
-}
-
 describe('season routes', () => {
     beforeEach(() => {
-        server.use(http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture())));
+        mockLeague();
         mockSession('member@example.com');
         mockStandings([]);
         mockEntries([]);

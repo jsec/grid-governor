@@ -4,7 +4,7 @@ import type { SubmitEvent } from 'react';
 import { Alert, Button, NumberInput, Stack, TextInput } from '@mantine/core';
 import { z } from 'zod';
 
-import { optionalNumberSchema, readErrorBody } from '../lib/forms';
+import { errorMessage, optionalNumberSchema, readErrorBody } from '../lib/forms';
 
 const DEFAULT_RULING_SLA_HOURS = 24;
 
@@ -26,8 +26,7 @@ type LeagueFormProps = {
 };
 
 export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: LeagueFormProps) {
-    const errorBody = readErrorBody(error);
-    const issues = errorBody?.issues ?? [];
+    const issues = readErrorBody(error)?.issues ?? [];
     const fieldError = (field: keyof LeagueFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
 
@@ -80,7 +79,7 @@ export function LeagueForm({ error, isPending, league, onSubmit, submitLabel }: 
                 />
                 {error && issues.length === 0 && (
                     <Alert color="red" role="alert">
-                        {errorBody?.error ?? error.message}
+                        {errorMessage(error, "The league couldn't be saved.")}
                     </Alert>
                 )}
                 <Button loading={isPending} type="submit">

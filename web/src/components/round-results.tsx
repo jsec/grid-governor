@@ -24,12 +24,11 @@ import {
     Title,
 } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HTTPError } from 'ky';
 import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
 import { api } from '../lib/api';
-import { readErrorBody } from '../lib/forms';
+import { errorMessage, readErrorBody } from '../lib/forms';
 import { formatLapTime, lapTimeTextSchema } from '../lib/lap-time';
 import { resultListQuery } from '../queries/results';
 import { standingListQuery } from '../queries/standings';
@@ -233,16 +232,15 @@ function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) 
         },
     });
 
-    const errorBody = readErrorBody(save.error);
-    const isConflict = save.error instanceof HTTPError && save.error.response.status === 409;
-    const issueMessage = errorBody?.issues.map(issue => issue.message).join(' ');
-    const saveErrorMessage = isConflict ? CONFLICT_MESSAGE : issueMessage || SAVE_FAILED_MESSAGE;
+    const issueMessage = readErrorBody(save.error)
+        ?.issues.map(issue => issue.message)
+        .join(' ');
+    const saveErrorMessage =
+        issueMessage || errorMessage(save.error, SAVE_FAILED_MESSAGE, { 409: CONFLICT_MESSAGE });
 
-    const isTooLarge =
-        importFile.error instanceof HTTPError && importFile.error.response.status === 413;
-    const importErrorMessage = isTooLarge
-        ? IMPORT_TOO_LARGE_MESSAGE
-        : (readErrorBody(importFile.error)?.error ?? IMPORT_FAILED_MESSAGE);
+    const importErrorMessage = errorMessage(importFile.error, IMPORT_FAILED_MESSAGE, {
+        413: IMPORT_TOO_LARGE_MESSAGE,
+    });
 
     const unmatched = importFile.data?.unmatched ?? [];
 

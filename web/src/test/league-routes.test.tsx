@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
     leagueFixture,
+    mockLeague,
     mockLeagueRoles,
     mockMemberRole,
     mockSeasons,
@@ -13,12 +14,6 @@ import {
 import { renderRoute } from './render-route';
 
 const listPath = '/organizations/org-1/leagues';
-
-function mockLeague() {
-    server.use(
-        http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture({ banLengthRounds: 2 }))),
-    );
-}
 
 function mockLeagueList(names: string[]) {
     server.use(
@@ -174,7 +169,7 @@ describe('league route', () => {
 
     it('should show the league without the edit form for a plain member', async () => {
         mockSession('member@example.com');
-        mockLeague();
+        mockLeague({ banLengthRounds: 2 });
         renderRoute('/leagues/1');
 
         const sundayCupHeading = await screen.findByRole('heading', { name: 'Sunday Cup' });
@@ -187,7 +182,7 @@ describe('league route', () => {
     it('should save every field as an owner', async () => {
         mockSession('owner@example.com');
         mockLeagueRoles({ leagueRoles: [], organizationRole: 'owner' });
-        mockLeague();
+        mockLeague({ banLengthRounds: 2 });
         let saved: unknown;
         server.use(
             http.put('*/api/leagues/1', async ({ request }) => {

@@ -78,6 +78,10 @@ export function mockInvitation(email: string, options: { error?: string } = {}) 
     );
 }
 
+export function mockLeague(overrides: Partial<z.infer<typeof leagueSchema>> = {}) {
+    server.use(http.get('*/api/leagues/1', () => HttpResponse.json(leagueFixture(overrides))));
+}
+
 export function mockLeagueRoles(roles: z.input<typeof leagueRolesSchema>) {
     server.use(
         http.get('*/api/leagues/1/roles', () => HttpResponse.json(leagueRolesSchema.parse(roles))),
@@ -106,6 +110,10 @@ export function mockResults(results: z.infer<typeof resultSchema>[]) {
 
 export function mockRounds(rounds: z.infer<typeof roundSchema>[]) {
     server.use(http.get('*/api/seasons/7/rounds', () => HttpResponse.json({ rounds })));
+}
+
+export function mockSeason(overrides: Partial<z.infer<typeof seasonSchema>> = {}) {
+    server.use(http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture(overrides))));
 }
 
 export function mockSeasons(seasons: z.infer<typeof seasonSchema>[]) {

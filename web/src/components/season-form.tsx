@@ -10,11 +10,10 @@ import {
     Text,
     TextInput,
 } from '@mantine/core';
-import { HTTPError } from 'ky';
 import { type SubmitEvent, useState } from 'react';
 import { z } from 'zod';
 
-import { optionalNumberSchema, readErrorBody } from '../lib/forms';
+import { errorMessage, optionalNumberSchema, readErrorBody } from '../lib/forms';
 import { PLATFORM_LABELS } from '../lib/platforms';
 
 const PLATFORM_OPTIONS = Object.entries(PLATFORM_LABELS).map(([value, label]) => ({
@@ -57,13 +56,9 @@ export function SeasonForm({
 }: SeasonFormProps) {
     const [positionCount, setPositionCount] = useState(season.pointsScheme.length);
 
-    const errorBody = readErrorBody(error);
-    const issues = errorBody?.issues ?? [];
+    const issues = readErrorBody(error)?.issues ?? [];
     const fieldError = (field: keyof SeasonFormValues) =>
         issues.find(issue => issue.path[0] === field)?.message;
-
-    const isConflict = error instanceof HTTPError && error.response.status === 409;
-    const errorMessage = isConflict ? conflictMessage : (errorBody?.error ?? error?.message);
 
     const isPlatformLocked = isScoringLocked || hasEntries;
     const lockMessage = isScoringLocked
@@ -191,7 +186,9 @@ export function SeasonForm({
                 />
                 {error && issues.length === 0 && (
                     <Alert color="red" role="alert">
-                        {errorMessage}
+                        {errorMessage(error, "The season couldn't be saved.", {
+                            409: conflictMessage,
+                        })}
                     </Alert>
                 )}
                 <Button loading={isPending} type="submit">

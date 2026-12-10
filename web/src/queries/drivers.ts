@@ -1,6 +1,6 @@
 import { driverSchema, type Platform } from '@grid-governor/core/schemas';
 import { queryOptions } from '@tanstack/react-query';
-import { isNotFound } from '@tanstack/react-router';
+import { HTTPError } from 'ky';
 
 import { api } from '../lib/api';
 
@@ -12,7 +12,7 @@ export function driverLookupQuery(platform: Platform, simId: string) {
                     .get('drivers', { searchParams: { platform, simId } })
                     .json(driverSchema);
             } catch (error) {
-                if (isNotFound(error)) {
+                if (error instanceof HTTPError && error.response.status === 404) {
                     return null;
                 }
 
