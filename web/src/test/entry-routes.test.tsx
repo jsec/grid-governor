@@ -123,6 +123,19 @@ describe('season route entries', () => {
             expect(hint).toBeInTheDocument();
         });
 
+        it('should explain the sim ID on an LMU season', async () => {
+            server.use(
+                http.get('*/api/seasons/7', () =>
+                    HttpResponse.json(seasonFixture({ platform: 'lmu' })),
+                ),
+            );
+            renderRoute(seasonPath);
+
+            const hint = await screen.findByText('SteamID64');
+
+            expect(hint).toBeInTheDocument();
+        });
+
         it('should look up the sim ID on the season platform and add the driver', async () => {
             const searches = mockDriverLookup(entryFixture().driver);
             let created: unknown;

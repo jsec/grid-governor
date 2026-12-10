@@ -430,7 +430,7 @@ describe('round results', () => {
             const unmatchedTitle = await screen.findByText("1 row isn't in the entry list");
 
             expect(unmatchedTitle).toBeInTheDocument();
-            expect(screen.getByText('Una Known: 76561190000000099')).toBeInTheDocument();
+            expect(screen.getByText('Una Known, car 99, 76561190000000099')).toBeInTheDocument();
             expect(screen.getByLabelText('Status, car 2')).toHaveValue('classified');
             expect(screen.getByLabelText('Position, car 2')).toHaveValue('1');
             expect(screen.getByLabelText('Laps, car 2')).toHaveValue('20');
@@ -520,6 +520,26 @@ describe('round results', () => {
             const alert = await screen.findByRole('alert');
 
             expect(alert).toHaveTextContent('The file is too large to import.');
+        });
+
+        it('should offer an import on an LMU season and list a driver with no SteamID by car', async () => {
+            server.use(
+                http.get('*/api/seasons/7', () =>
+                    HttpResponse.json(seasonFixture({ platform: 'lmu' })),
+                ),
+            );
+            mockResultImport({
+                draft: [],
+                unmatched: [{ carNumber: 4, name: 'Lou Mans', simIds: [] }],
+            });
+            renderRoute(roundPath);
+
+            await screen.findByText('Race file');
+            chooseFile('raceFile');
+
+            const unmatchedDriver = await screen.findByText('Lou Mans, car 4');
+
+            expect(unmatchedDriver).toBeInTheDocument();
         });
 
         it('should not offer an import on a platform without an importer', async () => {

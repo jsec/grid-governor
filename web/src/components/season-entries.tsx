@@ -28,7 +28,10 @@ import { PLATFORM_LABELS } from '../lib/platforms';
 import { driverLookupQuery } from '../queries/drivers';
 import { entryListQuery } from '../queries/entries';
 
-const ACC_SIM_ID_HINT = 'SteamID64, without the S';
+const SIM_ID_HINTS: Partial<Record<Platform, string>> = {
+    acc: 'SteamID64, without the S',
+    lmu: 'SteamID64',
+};
 
 const STATUS_LABELS = {
     confirmed: 'Confirmed',
@@ -195,7 +198,7 @@ function AddEntry({ platform, seasonId }: AddEntryProps) {
             <form onSubmit={findDriver}>
                 <Group align="flex-end">
                     <TextInput
-                        description={platform === 'acc' ? ACC_SIM_ID_HINT : undefined}
+                        description={SIM_ID_HINTS[platform]}
                         label="Sim ID"
                         name="simId"
                         required

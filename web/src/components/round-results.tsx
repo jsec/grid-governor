@@ -269,7 +269,13 @@ function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsF
             ? "1 row isn't in the entry list"
             : `${unmatched.length} rows aren't in the entry list`;
 
-    const hasImporter = platform === 'acc';
+    const unmatchedLabels = unmatched.map(row =>
+        [row.name, row.carNumber !== null && `car ${row.carNumber}`, ...row.simIds]
+            .filter(Boolean)
+            .join(', '),
+    );
+
+    const hasImporter = platform === 'acc' || platform === 'lmu';
     const hasResults = results.length > 0;
 
     const importSessionFile = (session: ImportSession, file: File | null) => {
@@ -346,10 +352,8 @@ function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsF
                 {unmatched.length > 0 && (
                     <Alert color="yellow" title={unmatchedTitle}>
                         <List>
-                            {unmatched.map(row => (
-                                <List.Item key={row.simIds.join(', ')}>
-                                    {`${row.name}: ${row.simIds.join(', ')}`}
-                                </List.Item>
+                            {unmatchedLabels.map(label => (
+                                <List.Item key={label}>{label}</List.Item>
                             ))}
                         </List>
                     </Alert>
