@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { accFile } from '../../test/acc-files.ts';
 import { createTestApp, seedOrganization, signIn } from '../../test/helpers.ts';
+import { iracingFile } from '../../test/iracing-files.ts';
 import { lmuFile } from '../../test/lmu-files.ts';
 
 type Row = {
@@ -77,7 +78,7 @@ describe('round result routes', () => {
         roundId = round.roundId;
         path = `/api/rounds/${roundId}/results`;
 
-        [a, b, c] = await insertEntries(seasonId, ['sim-a', 'sim-b', 'sim-c']);
+        [a, b, c] = await insertEntries(seasonId, ['301', '302', '303']);
 
         const { app, auth } = createTestApp(fixture.db);
 
@@ -480,7 +481,7 @@ describe('round result routes', () => {
 
             expect(response.status).toBe(200);
             expect(resultListSchema.parse(body).results).toMatchObject([
-                { carNumber: 2, displayName: 'sim-b', entryId: b, source: 'manual' },
+                { carNumber: 2, displayName: '302', entryId: b, source: 'manual' },
                 { carNumber: 3, entryId: c },
                 { carNumber: 1, entryId: a },
             ]);
@@ -864,26 +865,29 @@ describe('round result routes', () => {
             expect(body).toStrictEqual({ error: "This isn't a race file" });
         });
 
-        it('should respond 400 for a season on a platform without an importer', async () => {
-            const { app, auth } = createTestApp(fixture.db);
-            const cookie = await signIn(auth, 'member@example.test');
-            const form = new FormData();
+        it('should draft an iRacing race that saves without race times', async () => {
+            const text = iracingFile(0, [
+                { carNumber: '2', custId: 302, finishPosition: 1, laps: 20 },
+                { carNumber: '1', custId: 301, finishPosition: 0, laps: 20 },
+            ]);
+            importRoundId = roundId;
 
-            form.set('file', new File([accFile('R', [])], 'results.json'));
-            form.set('session', 'race');
+            const draftResponse = await upload('race', text);
+            const draftBody = await draftResponse.json();
+            const { draft } = importResponseSchema.parse(draftBody);
 
-            const response = await app.request(`${path}/import`, {
-                body: form,
-                headers: {
-                    cookie,
-                    origin: 'http://localhost:5173',
-                },
-                method: 'POST',
+            const saveResponse = await request({
+                body: { results: draft, source: 'import' },
+                email: 'member@example.test',
+                method: 'PUT',
             });
-            const body = await response.json();
 
-            expect(response.status).toBe(400);
-            expect(body).toStrictEqual({ error: "Importing iracing files isn't implemented" });
+            expect(draftResponse.status).toBe(200);
+            expect(draft).toMatchObject([
+                { entryId: a, finishPosition: 1, raceTime: null },
+                { entryId: b, finishPosition: 2, raceTime: null },
+            ]);
+            expect(saveResponse.status).toBe(200);
         });
 
         it('should respond 413 to a file over the size limit', async () => {
@@ -922,7 +926,7 @@ describe('round result routes', () => {
             const result = await standings();
 
             expect(result).toMatchObject([
-                { carNumber: 1, displayName: 'sim-a', entryId: a, place: 1, points: 25 },
+                { carNumber: 1, displayName: '301', entryId: a, place: 1, points: 25 },
                 { entryId: b, place: 2, points: 18 },
                 { entryId: c, place: 3, points: 0 },
             ]);

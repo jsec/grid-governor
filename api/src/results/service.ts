@@ -1,5 +1,5 @@
 import type { DB } from '@grid-governor/core/db/types';
-import type { ImportSession, ResultInput } from '@grid-governor/core/schemas';
+import type { ImportSession, Platform, ResultInput } from '@grid-governor/core/schemas';
 
 import { HTTPException } from 'hono/http-exception';
 import { type Kysely, sql } from 'kysely';
@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { type Actor, listChanges, recordAudit } from '../audit.ts';
 import { parseAccFile } from './import/acc.ts';
+import { parseIracingFile } from './import/iracing.ts';
 import { parseLmuFile } from './import/lmu.ts';
 
 const resultFields = [
@@ -18,6 +19,12 @@ const resultFields = [
     'raceBestLap',
     'raceTime',
 ] as const;
+
+const FILE_PARSERS = {
+    acc: parseAccFile,
+    iracing: parseIracingFile,
+    lmu: parseLmuFile,
+} satisfies Record<Platform, unknown>;
 
 type ResultClear = {
     actor: Actor;
@@ -345,25 +352,10 @@ export const draftResults = async (db: Kysely<DB>, { roundId, session, text }: D
         .innerJoin('season', 'season.seasonId', 'round.seasonId')
         .select(['season.platform', 'season.seasonId'])
         .where('round.roundId', '=', roundId)
+        .$narrowType<{ platform: Platform }>()
         .executeTakeFirstOrThrow();
 
-    let rows: ReturnType<typeof parseAccFile>;
-
-    switch (round.platform) {
-        case 'acc': {
-            rows = parseAccFile(session, text);
-            break;
-        }
-        case 'lmu': {
-            rows = parseLmuFile(session, text);
-            break;
-        }
-        default: {
-            throw new HTTPException(400, {
-                message: `Importing ${round.platform} files isn't implemented`,
-            });
-        }
-    }
+    const rows = FILE_PARSERS[round.platform](session, text);
 
     const entries = await db
         .selectFrom('entry')
