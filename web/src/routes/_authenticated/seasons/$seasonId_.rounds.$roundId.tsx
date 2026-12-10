@@ -123,7 +123,6 @@ function RoundRoute() {
                 <RoundResults
                     entries={entries}
                     hasUpdatePermission={hasResultPermission}
-                    platform={season.platform}
                     results={results}
                     roundId={roundId}
                     seasonId={seasonId}

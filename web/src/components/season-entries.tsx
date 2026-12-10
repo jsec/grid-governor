@@ -24,14 +24,9 @@ import { z } from 'zod';
 
 import { api } from '../lib/api';
 import { readErrorBody } from '../lib/forms';
-import { PLATFORM_LABELS } from '../lib/platforms';
+import { PLATFORM_LABELS, SIM_ID_HINTS } from '../lib/platforms';
 import { driverLookupQuery } from '../queries/drivers';
 import { entryListQuery } from '../queries/entries';
-
-const SIM_ID_HINTS: Partial<Record<Platform, string>> = {
-    acc: 'SteamID64, without the S',
-    lmu: 'SteamID64',
-};
 
 const STATUS_LABELS = {
     confirmed: 'Confirmed',

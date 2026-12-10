@@ -4,7 +4,6 @@ import {
     finishStatusSchema,
     importResponseSchema,
     type ImportSession,
-    type Platform,
     type ResultInput,
     resultListSchema,
     type resultSchema,
@@ -92,7 +91,6 @@ type UnmatchedRow = z.infer<typeof unmatchedRowSchema>;
 
 type ResultsFormProps = {
     entries: Entry[];
-    platform: Platform;
     results: Result[];
     roundId: string;
     seasonId: string;
@@ -105,7 +103,6 @@ type RoundResultsProps = ResultsFormProps & {
 export function RoundResults({
     entries,
     hasUpdatePermission,
-    platform,
     results,
     roundId,
     seasonId,
@@ -116,7 +113,6 @@ export function RoundResults({
             {hasUpdatePermission && (
                 <ResultsForm
                     entries={entries}
-                    platform={platform}
                     results={results}
                     roundId={roundId}
                     seasonId={seasonId}
@@ -166,7 +162,7 @@ function ResultsTable({ results }: { results: Result[] }) {
     );
 }
 
-function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsFormProps) {
+function ResultsForm({ entries, results, roundId, seasonId }: ResultsFormProps) {
     const queryClient = useQueryClient();
 
     const [rows, setRows] = useState(() => buildRows(entries, results));
@@ -275,7 +271,6 @@ function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsF
             .join(', '),
     );
 
-    const hasImporter = platform === 'acc' || platform === 'lmu';
     const hasResults = results.length > 0;
 
     const importSessionFile = (session: ImportSession, file: File | null) => {
@@ -326,24 +321,22 @@ function ResultsForm({ entries, platform, results, roundId, seasonId }: ResultsF
     return (
         <form onSubmit={submit}>
             <Stack align="flex-start">
-                {hasImporter && (
-                    <Group align="flex-end">
-                        <FileInput
-                            disabled={importFile.isPending}
-                            label="Qualifying file"
-                            name="qualifyingFile"
-                            onChange={file => importSessionFile('qualifying', file)}
-                            placeholder="Choose a file"
-                        />
-                        <FileInput
-                            disabled={importFile.isPending}
-                            label="Race file"
-                            name="raceFile"
-                            onChange={file => importSessionFile('race', file)}
-                            placeholder="Choose a file"
-                        />
-                    </Group>
-                )}
+                <Group align="flex-end">
+                    <FileInput
+                        disabled={importFile.isPending}
+                        label="Qualifying file"
+                        name="qualifyingFile"
+                        onChange={file => importSessionFile('qualifying', file)}
+                        placeholder="Choose a file"
+                    />
+                    <FileInput
+                        disabled={importFile.isPending}
+                        label="Race file"
+                        name="raceFile"
+                        onChange={file => importSessionFile('race', file)}
+                        placeholder="Choose a file"
+                    />
+                </Group>
                 {importFile.error && (
                     <Alert color="red" role="alert">
                         {importErrorMessage}

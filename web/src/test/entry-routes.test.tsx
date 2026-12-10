@@ -136,6 +136,14 @@ describe('season route entries', () => {
             expect(hint).toBeInTheDocument();
         });
 
+        it('should explain the sim ID on an iRacing season', async () => {
+            renderRoute(seasonPath);
+
+            const hint = await screen.findByText('iRacing customer ID');
+
+            expect(hint).toBeInTheDocument();
+        });
+
         it('should look up the sim ID on the season platform and add the driver', async () => {
             const searches = mockDriverLookup(entryFixture().driver);
             let created: unknown;

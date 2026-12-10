@@ -542,13 +542,13 @@ describe('round results', () => {
             expect(unmatchedDriver).toBeInTheDocument();
         });
 
-        it('should not offer an import on a platform without an importer', async () => {
+        it('should offer an import on an iRacing season', async () => {
             server.use(http.get('*/api/seasons/7', () => HttpResponse.json(seasonFixture())));
             renderRoute(roundPath);
 
-            await screen.findByRole('button', { name: 'Save results' });
+            const raceFile = await screen.findByText('Race file');
 
-            expect(screen.queryByText('Race file')).not.toBeInTheDocument();
+            expect(raceFile).toBeInTheDocument();
         });
     });
 
